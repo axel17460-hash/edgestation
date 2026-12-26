@@ -1,5 +1,5 @@
 // The professions with a window in the game. `line`: the game's number for it, as the addon saves it. `key`:
-// the combination of the Edge Menus addon (addon/EdgeMenus/Professions.lua).
+// the combination of the Edge Menus addon (addon/EdgeMenus/Keys.lua).
 // Icons: Lucide, ISC license, https://lucide.dev/license
 export const PROFESSIONS = [
 	{

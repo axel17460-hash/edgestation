@@ -6,5 +6,4 @@
 ## SavedVariables: EdgeMenusDB
 
 Keys.lua
-Professions.lua
 Character.lua
