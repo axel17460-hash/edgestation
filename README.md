@@ -38,7 +38,7 @@ In the app, the display it runs on is called **the Edge**: a Corsair Xeneon Edge
 - **Make it yours.** Dark or light, an accent color, the corner radius, a background image or video (fit, position and zoom), a transparent background that shows your desktop wallpaper on Windows, and frosted glass cards. Widgets follow the theme too.
 - **Any display.** The first secondary display, or the one you pick. Any size, shape or orientation, with or without touch.
 - **Touch, mouse or keys.** Swipe between pages with two fingers, scroll over the page dots, or use shortcuts from any app: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Page Up</kbd> / <kbd>Page Down</kbd> turns pages, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> goes to a page by name.
-- **Pages that follow your programs.** Pick a game or an app in a page's settings, and the Edge turns to that page when it opens, then back when it closes. Or have it ask first, with a card to tap.
+- **Pages that follow your programs.** Pick a game or an app in a page's settings, and the Edge turns to that page when it opens, then back when it closes. Or have it ask first, with a card to tap. A contextual area changes only a part of a page: game shortcuts while you play, your music the rest of the time.
 - **A widget marketplace.** Turn it on in Settings → Widgets → Marketplace to install widgets from other people. Their updates wait under Installed until you install them.
 
 <details>

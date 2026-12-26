@@ -16,6 +16,14 @@ export interface Placement extends Rect {
 	settings?: Record<string, string>;
 	/** The id of the browser profile for its `api.webview` views. Not set for Default. */
 	profile?: string;
+	/** Only for a contextual area (see `areas.ts`): the widgets that take turns in it. */
+	contexts?: AreaWidget[];
+}
+
+/** A widget in a contextual area. It fills the area, so its rect is not used. */
+export interface AreaWidget extends Placement {
+	/** It shows while this program runs. Not set for the widget that shows the rest of the time. */
+	program?: Pick<PageProgram, 'file' | 'name'>;
 }
 
 /** A program that turns the Edge to a page when it opens. */

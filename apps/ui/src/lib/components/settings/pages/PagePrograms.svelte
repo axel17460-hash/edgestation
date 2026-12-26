@@ -1,7 +1,5 @@
 <script lang="ts">
 	import Trash from '@lucide/svelte/icons/trash';
-	import ChoiceSelect from '#lib/components/settings/controls/ChoiceSelect.svelte';
-	import RefreshButton from '#lib/components/settings/controls/RefreshButton.svelte';
 	import SegmentedControl from '#lib/components/settings/controls/SegmentedControl.svelte';
 	import SettingsGroup from '#lib/components/settings/SettingsGroup.svelte';
 	import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
@@ -9,7 +7,7 @@
 	import type { Page } from '#lib/layout/types.ts';
 	import { linkOf, linkProgram, unlinkProgram } from '#lib/programs/links.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
-	import { listOpenPrograms, type OpenProgram } from '#lib/tauri/open-programs.ts';
+	import ProgramSelect from './ProgramSelect.svelte';
 
 	/** The programs that turn the Edge to `page` when they open. */
 	let { page }: { page: Page } = $props();
@@ -21,41 +19,11 @@
 		{ ask: true, label: 'Ask first' }
 	] as const;
 
-	let open = $state.raw<OpenProgram[]>([]);
-	let reading = $state(false);
-	let error = $state<string>();
-
-	async function read() {
-		reading = true;
-		error = undefined;
-		try {
-			open = await listOpenPrograms();
-		} catch (e) {
-			error = `Couldn't list the open programs: ${e}`;
-		} finally {
-			reading = false;
-		}
-	}
-
-	$effect(() => void read());
-
-	// The user opens a program, then comes back to this window to pick it.
-	const choices = $derived(
-		open
-			.filter(({ file }) => !page.programs?.some((program) => program.file === file))
-			.map(({ file, name }) => {
-				const other = linkOf(pages.current, file)?.page;
-				return { value: file, label: other ? `${name} (now opens ${other.name})` : name };
-			})
-	);
-
-	function add(file: string) {
-		const program = open.find((program) => program.file === file);
-		if (program) pages.current = linkProgram(pages.current, page.id, { ...program });
+	function label({ file, name }: { file: string; name: string }) {
+		const other = linkOf(pages.current, file)?.page;
+		return other ? `${name} (now opens ${other.name})` : name;
 	}
 </script>
-
-<svelte:window onfocus={read} />
 
 {#snippet note()}
 	The Edge turns to this page when the program opens, and back when it closes. Ask first shows a
@@ -85,13 +53,9 @@
 			</Button>
 		</SettingsRow>
 	{/each}
-	<SettingsRow label="Add a program" description="Open it first, then pick it here." {error}>
-		<ChoiceSelect
-			{choices}
-			value=""
-			placeholder={choices.length ? 'Pick an open program…' : 'No other program is open'}
-			onchange={add}
-		/>
-		<RefreshButton label="Read the open programs again" busy={reading} onclick={read} />
-	</SettingsRow>
+	<ProgramSelect
+		taken={(page.programs ?? []).map((program) => program.file)}
+		{label}
+		onpick={(program) => (pages.current = linkProgram(pages.current, page.id, program))}
+	/>
 </SettingsGroup>

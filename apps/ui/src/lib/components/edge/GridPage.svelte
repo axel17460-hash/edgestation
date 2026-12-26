@@ -2,6 +2,8 @@
 	import { gridStyle } from '#lib/layout/grid.ts';
 	import type { Page } from '#lib/layout/types.ts';
 	import { createPause } from '#lib/widgets/api/timers.ts';
+	import { isArea, shownIn } from '#lib/layout/areas.ts';
+	import { openPrograms } from '#lib/programs/open.svelte.ts';
 	import WidgetSlot from './WidgetSlot.svelte';
 
 	let { page, paused }: { page: Page; paused: boolean } = $props();
@@ -26,6 +28,17 @@
 	aria-label={page.name}
 >
 	{#each page.items as item (item.id)}
-		<WidgetSlot {item} {pause} {started} />
+		{#if isArea(item)}
+			<!-- The area shows one of its widgets, in its own cells. Without one, the cells stay empty. -->
+			{@const shown = shownIn(item, openPrograms.current)}
+			{#if shown}
+				{@const { x, y, w, h } = item}
+				{#key shown.id}
+					<WidgetSlot item={{ ...shown, x, y, w, h }} {pause} {started} />
+				{/key}
+			{/if}
+		{:else}
+			<WidgetSlot {item} {pause} {started} />
+		{/if}
 	{/each}
 </section>

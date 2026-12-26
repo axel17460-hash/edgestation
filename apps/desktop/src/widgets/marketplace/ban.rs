@@ -113,15 +113,25 @@ fn drop_placements(pages: &mut Value, id: &str) -> Vec<String> {
     let mut instances = Vec::new();
     for page in pages.as_array_mut().into_iter().flatten() {
         let Some(items) = page.get_mut("items").and_then(Value::as_array_mut) else { continue };
-        items.retain(|item| {
-            let theirs = item["widget"] == id;
-            if theirs {
-                instances.extend(item["id"].as_str().map(str::to_owned));
+        drop_from(items, id, &mut instances);
+        // A contextual area holds more placements.
+        for item in items {
+            if let Some(contexts) = item.get_mut("contexts").and_then(Value::as_array_mut) {
+                drop_from(contexts, id, &mut instances);
             }
-            !theirs
-        });
+        }
     }
     instances
+}
+
+fn drop_from(items: &mut Vec<Value>, id: &str, instances: &mut Vec<String>) {
+    items.retain(|item| {
+        let theirs = item["widget"] == id;
+        if theirs {
+            instances.extend(item["id"].as_str().map(str::to_owned));
+        }
+        !theirs
+    });
 }
 
 #[cfg(test)]
@@ -150,6 +160,14 @@ mod tests {
                 { "id": "p3" }
             ])
         );
+    }
+
+    #[test]
+    fn drops_the_widget_from_a_contextual_area() {
+        let mut pages = json!([{ "id": "p1", "items": [{ "id": "a", "widget": "@contextual",
+            "contexts": [{ "id": "b", "widget": "rogue" }, { "id": "c", "widget": "clock" }] }] }]);
+        assert_eq!(drop_placements(&mut pages, "rogue"), ["b"]);
+        assert_eq!(pages[0]["items"][0]["contexts"], json!([{ "id": "c", "widget": "clock" }]));
     }
 
     #[test]

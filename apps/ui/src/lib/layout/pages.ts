@@ -11,18 +11,26 @@ export const createPage = (name: string, { cols, rows }: GridSize): Page => ({
 	items: []
 });
 
-/** The placements of `page`: its closed widget first, if it has one, then its grid widgets. */
-export const placementsOf = (page: Page) =>
-	page.closed ? [page.closed, ...page.items] : page.items;
+/**
+ * The placements of `page`: its closed widget first, if it has one, then its grid widgets. The
+ * widgets of a contextual area come after the area.
+ */
+export const placementsOf = (page: Page): Placement[] => [
+	...(page.closed ? [page.closed] : []),
+	...page.items.flatMap((item) => [item, ...(item.contexts ?? [])])
+];
 
 /** True if `page` shows widget `widget`, on its grid or as its closed widget. */
 export const showsWidget = (page: Page, widget: string) =>
 	placementsOf(page).some((item) => item.widget === widget);
 
-/** Changes each placment of `page` with `fn`, the closed widget too. */
+/** Changes each placment of `page` with `fn`, the closed widget and the ones in areas too. */
 const mapPlacements = (page: Page, fn: (item: Placement) => Placement): Page => ({
 	...page,
-	items: page.items.map(fn),
+	items: page.items.map((item) => {
+		const next = fn(item);
+		return next.contexts ? { ...next, contexts: next.contexts.map(fn) } : next;
+	}),
 	...(page.closed && { closed: fn(page.closed) })
 });
 

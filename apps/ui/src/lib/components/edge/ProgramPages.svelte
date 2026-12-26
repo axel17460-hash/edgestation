@@ -1,12 +1,15 @@
 <!--
 	Turns the Edge to the page of a program when the program opens, and back when it closes (see
-	`Follower`). For a program that asks first, a small card offers the page. The card leaves the
+	`Follower`). It also follows the programs that change a contextual area (see `Recent`). For a program that asks first, a small card offers the page. The card leaves the
 	rest of the Edge free, so the user can ignore it.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { areaPrograms } from '#lib/layout/areas.ts';
 	import type { Page } from '#lib/layout/types.ts';
 	import { Follower, type Offer } from '#lib/programs/follower.ts';
+	import { openPrograms } from '#lib/programs/open.svelte.ts';
+	import { Recent } from '#lib/programs/recent.ts';
 	import { stillRunning, watchFrontProgram } from '#lib/tauri/open-programs.ts';
 	import { overlay } from '#lib/widgets/webview/motion.ts';
 	import { fade } from 'svelte/transition';
@@ -38,16 +41,25 @@
 		offer: (next) => (offer = next)
 	});
 
-	const linked = $derived(pages.some((page) => page.programs?.length));
+	const recent = new Recent((files) => (openPrograms.current = files));
+	const inAreas = $derived(new Set(areaPrograms(pages)));
+
+	const linked = $derived(inAreas.size > 0 || pages.some((page) => page.programs?.length));
 	$effect(() => {
 		if (!linked) return;
-		const stop = watchFrontProgram((program) => follower.front(program));
+		const stop = watchFrontProgram((program) => {
+			if (inAreas.has(program.file)) recent.front(program);
+			follower.front(program);
+		});
 		// The system does not tell when a program closes, so ask while one with a page is open.
 		const timer = setInterval(() => {
-			const checked = follower.running;
+			const checked = [...follower.running, ...recent.running];
 			if (!checked.length) return;
 			stillRunning(checked)
-				.then((alive) => follower.keep(checked, alive))
+				.then((alive) => {
+					follower.keep(checked, alive);
+					recent.keep(checked, alive);
+				})
 				.catch(console.error);
 		}, CHECK_MS);
 		return () => {
