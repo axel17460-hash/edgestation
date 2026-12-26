@@ -18,12 +18,16 @@ export interface Placement extends Rect {
 	profile?: string;
 	/** Only for a contextual area (see `areas.ts`): the widgets that take turns in it. */
 	contexts?: AreaWidget[];
+	/** Only for a contextual area: a widget beside it fills its cells while it has none to show. */
+	givesSpace?: boolean;
 }
 
 /** A widget in a contextual area. It fills the area, so its rect is not used. */
 export interface AreaWidget extends Placement {
 	/** It shows while this program runs. Not set for the widget that shows the rest of the time. */
 	program?: Pick<PageProgram, 'file' | 'name'>;
+	/** True if it shows while it has something to show, as it tells with `api.idle`. */
+	whenBusy?: true;
 }
 
 /** A program that turns the Edge to a page when it opens. */

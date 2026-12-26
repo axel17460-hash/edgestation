@@ -12,6 +12,7 @@
 	let {
 		label,
 		context,
+		idle,
 		onpick,
 		onremove,
 		onsettings
@@ -19,6 +20,8 @@
 		label: string;
 		/** Not set when the user picked nothing for this time. */
 		context?: AreaWidget;
+		/** Lists only the widgets that tell when they have something to show. */
+		idle?: boolean;
 		onpick: (widget: string) => void;
 		onremove: () => void;
 		onsettings: (id: string) => void;
@@ -40,6 +43,7 @@
 	<WidgetPicker
 		bind:open
 		variant="outline"
+		{idle}
 		title={label}
 		description="Pick the widget that the area shows then."
 		verb="Show"

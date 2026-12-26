@@ -4,6 +4,7 @@ import { overlayScrollbars } from '#lib/scrollbars.ts';
 import { openWebview } from '../webview/open-webview';
 import { fetch as httpFetch } from '@tauri-apps/plugin-http';
 import { invoke } from '@tauri-apps/api/core';
+import { isIdle } from '../idle.svelte';
 import { setup } from './widget-api.stubs';
 
 vi.mock('@tauri-apps/api/core', async () => (await import('./widget-api.mocks')).coreModule());
@@ -17,6 +18,19 @@ describe('surface', () => {
 	it('gives the widget the surface that the host passed', () => {
 		expect(setup().api.surface).toBe('card');
 		expect(setup({ surface: 'ambient' }).api.surface).toBe('ambient');
+	});
+});
+
+describe('idle', () => {
+	it('tells that the placement has nothing to show, until it unmounts', () => {
+		const { api, scope } = setup();
+		expect(isIdle('instance')).toBe(false);
+		api.idle(true);
+		expect(isIdle('instance')).toBe(true);
+		scope.dispose();
+		expect(isIdle('instance')).toBe(false);
+		api.idle(true);
+		expect(isIdle('instance')).toBe(false);
 	});
 });
 

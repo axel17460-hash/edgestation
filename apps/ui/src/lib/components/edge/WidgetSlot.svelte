@@ -5,7 +5,18 @@
 	import type { Pause } from '#lib/widgets/api/timers.ts';
 	import WidgetHost from './WidgetHost.svelte';
 
-	let { item, pause, started }: { item: Placement; pause: Pause; started: boolean } = $props();
+	let {
+		item,
+		pause,
+		started,
+		hidden = false
+	}: {
+		item: Placement;
+		pause: Pause;
+		started: boolean;
+		/** Hides the card, but keeps the widget mounted. */
+		hidden?: boolean;
+	} = $props();
 
 	const glass = getGlassCards();
 </script>
@@ -13,9 +24,10 @@
 <!-- contain-strict keeps the layout and paint work of a widget inside its cell. -->
 <div
 	{@attach (card) => {
-		if (glass?.on) return glass.add(card);
+		if (glass?.on && !hidden) return glass.add(card);
 	}}
 	class={[
+		hidden && 'hidden',
 		'overflow-hidden rounded-xl text-card-foreground contain-strict',
 		!glass?.on &&
 			'border bg-card/[var(--widget-opacity,100%)] [backdrop-filter:var(--widget-backdrop,none)]'
