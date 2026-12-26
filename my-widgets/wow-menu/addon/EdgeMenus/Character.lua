@@ -62,7 +62,6 @@ local function Read()
 end
 
 local function Save()
-	pcall(Read) -- while logging out, some values can be gone: then the last ones stay
 	if not now then return end
 	local db = EdgeMenusDB
 	if type(db) ~= "table" or type(db.characters) ~= "table" then
@@ -85,10 +84,19 @@ end
 local frame = CreateFrame("Frame")
 for _, event in ipairs({
 	"PLAYER_ENTERING_WORLD", "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_MONEY",
-	"ZONE_CHANGED_NEW_AREA", "UPDATE_INVENTORY_DURABILITY", "PLAYER_LOGOUT",
+	"ZONE_CHANGED_NEW_AREA", "UPDATE_INVENTORY_DURABILITY", "BAG_UPDATE_DELAYED", "PLAYER_LEAVING_WORLD",
+	"PLAYER_LOGOUT",
 }) do
 	frame:RegisterEvent(event)
 end
 frame:SetScript("OnEvent", function(_, event)
-	if event == "PLAYER_LOGOUT" then Save() else pcall(Read) end
+	if event == "PLAYER_LOGOUT" then
+		Save()
+	elseif event == "PLAYER_LEAVING_WORLD" then
+		-- From here a logout empties the character (0 gold, no bags): keep what was read before.
+		ns.leaving = true
+	else
+		if event == "PLAYER_ENTERING_WORLD" then ns.leaving = false end
+		if not ns.leaving then pcall(Read) end
+	end
 end)

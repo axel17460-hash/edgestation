@@ -148,7 +148,9 @@ local function Button(line)
 	return button
 end
 
-local function BindProfessions()
+local function BindProfessions(_, event)
+	-- Between two worlds, or while logging out, the list can be empty.
+	if ns.leaving and event ~= "PLAYER_ENTERING_WORLD" then return end
 	-- The game refuses new keys during a fight.
 	if InCombatLockdown() then
 		crafts:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -169,7 +171,7 @@ local function BindProfessions()
 end
 
 -- A profession learned, dropped or trained to its next rank changes the spells.
-for _, event in ipairs({ "PLAYER_LOGIN", "SKILL_LINES_CHANGED", "SPELLS_CHANGED" }) do
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "SKILL_LINES_CHANGED", "SPELLS_CHANGED" }) do
 	crafts:RegisterEvent(event)
 end
 crafts:SetScript("OnEvent", BindProfessions)
