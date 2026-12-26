@@ -34,4 +34,4 @@ Set **Keys** to "My own WoW keys" in the widget's settings, then give each menu 
 
 ## Icons
 
-The buttons show `icons/<menu>.png` when it exists (`bags.png`, `map.png`, `game.png`, the ids of `menus.js` and `professions.js`), else a plain line icon. Replace a picture to change it. The WoW pictures are Blizzard's, so Git ignores that folder.
+The buttons show `icons/<menu>.png` when it exists (`bags.png`, `map.png`, `game.png`, the ids of `menus.js` and `professions.js`, and `book.png` for **All**), else a plain line icon. Replace a picture to change it. The WoW pictures are Blizzard's, so Git ignores that folder.

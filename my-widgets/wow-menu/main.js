@@ -88,7 +88,7 @@ export default {
 					if (await press(menu.key, tile)) closeSoon(DIP);
 					else closeSoon(CHOICE);
 				});
-			choice = [button(BACK, back), ...crafts().map(open), open({ ...book, label: 'All' })];
+			choice = [button(BACK, back), ...crafts().map(open), open({ ...book, id: 'book', label: 'All' })];
 			closeSoon(CHOICE);
 			draw();
 		}
