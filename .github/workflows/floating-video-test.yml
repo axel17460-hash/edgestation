@@ -40,18 +40,6 @@ jobs:
       - run: python -u scripts/floating-video-test/run.py apps/desktop/target/debug/edgestation.exe
         timeout-minutes: 6
       - if: always()
-        shell: bash
-        run: |
-          pip -q install pillow
-          python - <<'PY'
-          import base64, glob, io, os
-          from PIL import Image
-          for f in sorted(glob.glob('screens/*.png')):
-              if any(k in f for k in ('0-no', 'chrome-comes-to', 'firefox-comes-to', 'behind', 'dropped', '9-no')):
-                  b = io.BytesIO(); Image.open(f).convert('RGB').resize((640, 480)).save(b, 'JPEG', quality=50)
-                  print('PIC', os.path.basename(f), base64.b64encode(b.getvalue()).decode())
-          PY
-      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: floating-video-screens
