@@ -1,7 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { flush } from '#lib/test-helpers.ts';
-import { isTextField, KEYBOARD_BUTTON, lendFocusToTextFields, lendFocusToView } from './focus';
+import {
+	isTextField,
+	KEYBOARD_BUTTON,
+	lendFocusToTextFields,
+	lendFocusToView,
+	toggleFocusOfView
+} from './focus';
 
 /** True if the mock `focus_borrow` takes the focus from another window. */
 let takes = true;
@@ -119,5 +125,31 @@ it('moves it from a web view to a touched text field', async () => {
 	lendFocusToView('view-1');
 	await flush();
 	touch(textField);
+	expect(sent()).toEqual(['focus_borrow', 'focus_borrow']);
+});
+
+it('gives it back on a second press of the keyboard button', async () => {
+	toggleFocusOfView('view-1');
+	await flush();
+	touch(keyboardButton);
+	toggleFocusOfView('view-1');
+	expect(sent()).toEqual(['focus_borrow', 'focus_return']);
+});
+
+it('moves it to the view whose keyboard button is pressed', async () => {
+	lendFocusToView('view-1');
+	await flush();
+	toggleFocusOfView('view-2');
+	expect(host.mock.calls).toEqual([
+		['focus_borrow', { view: 'view-1' }],
+		['focus_borrow', { view: 'view-2' }]
+	]);
+});
+
+it('gives the view the keyboard again after the user went to another app', async () => {
+	lendFocusToView('view-1');
+	await flush();
+	focusChanged(false);
+	toggleFocusOfView('view-1');
 	expect(sent()).toEqual(['focus_borrow', 'focus_borrow']);
 });

@@ -35,7 +35,8 @@ describe('the page loads of a view', () => {
 			profile: null,
 			onNavigate: expect.any(Channel),
 			onLoad: expect.any(Channel),
-			onFullscreen: expect.any(Channel)
+			onFullscreen: expect.any(Channel),
+			onTextField: expect.any(Channel)
 		});
 		pageLoad(1, false);
 		await flush();

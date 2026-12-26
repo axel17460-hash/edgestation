@@ -30,7 +30,7 @@ export function isTextField(target: EventTarget | null): boolean {
 	return el?.tagName === 'INPUT' && !UNTYPED.has(el.type ?? 'text');
 }
 
-/** Marks the keyboard button of a web view. A touch on it does not give the focus back. */
+/** Marks the keyboard button of a web view. Its press decides where the focus goes. */
 export const KEYBOARD_BUTTON = 'data-keyboard-button';
 
 const isKeyboardButton = (target: EventTarget) =>
@@ -38,18 +38,33 @@ const isKeyboardButton = (target: EventTarget) =>
 
 /** True when a text field or a web view took the focus from another app, and the Edge has it. */
 let lent = false;
+/** The web view that borrowed the focus last. `undefined` if it was a text field. */
+let holder: string | undefined;
 
-const borrow = (view?: string) =>
-	invoke<boolean>('focus_borrow', { view }).then((took) => {
+const borrow = (view?: string) => {
+	holder = view;
+	return invoke<boolean>('focus_borrow', { view }).then((took) => {
 		if (took) lent = true;
 	}, console.error);
+};
+
+const giveBack = () => {
+	lent = false;
+	returnFocus().catch(console.error);
+};
 
 /**
- * Gives the keyboard to web view `view`, a label from `webview_open`. The web view keeps it untill
+ * Gives the keyboard to web view `view`, a label from `webview_open`. The web view keeps it until
  * the user touches something else on the Edge.
  */
 export function lendFocusToView(view: string) {
 	void borrow(view);
+}
+
+/** Gives the keyboard to web view `view`, or gives it back if this view already borrowed it. */
+export function toggleFocusOfView(view: string) {
+	if (lent && holder === view) giveBack();
+	else void borrow(view);
 }
 
 /**
@@ -64,10 +79,7 @@ export function lendFocusToTextFields(): () => void {
 		const path = event.composedPath();
 		// Always ask the host. The page cannot tell where the keyboard is (see focus.rs).
 		if (isTextField(path[0])) void borrow();
-		else if (lent && !path.some(isKeyboardButton)) {
-			lent = false;
-			returnFocus().catch(console.error);
-		}
+		else if (lent && !path.some(isKeyboardButton)) giveBack();
 	};
 	// If the user goes to another app, there is nothing to give back. Use the focus event of the
 	// window, becuase the blur event of the page also fires when the host moves the focus.

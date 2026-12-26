@@ -79,3 +79,11 @@ pub fn keep_fullscreen<R: Runtime>(
         });
     })
 }
+
+/// Reports nothing yet. The user types in a view with its keyboard button.
+pub async fn report_text_fields<R: Runtime>(
+    _webview: &Webview<R>,
+    _on_text_field: Channel<()>,
+) -> Result<(), String> {
+    Ok(())
+}

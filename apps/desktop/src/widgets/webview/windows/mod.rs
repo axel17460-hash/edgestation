@@ -5,6 +5,7 @@ mod capture;
 mod events;
 mod profiles;
 mod shape;
+mod text_fields;
 mod user_agent;
 
 use tauri::{Rect, Runtime, Webview};
@@ -13,6 +14,7 @@ pub use capture::capture;
 pub use events::{keep_fullscreen, report_loads, report_sources};
 pub use profiles::release;
 pub use shape::shape;
+pub use text_fields::report_text_fields;
 pub use user_agent::present_as;
 
 /// A new view is where Tauri put it.

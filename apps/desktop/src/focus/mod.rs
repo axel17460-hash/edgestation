@@ -1,7 +1,8 @@
 //! The Edge window cannot take the focus, so a touch on it leaves the keyboard with the app in
 //! front. The parts that take typed text borrow the focus, then give it back. The "Go to page"
 //! box gives it back when the user picks a page. A text field or a web view gives it back when
-//! the user touches something else on the Edge.
+//! the user touches something else on the Edge. A web view borrows it when the user taps a text
+//! field of its page or presses its keyboard button.
 
 #[cfg_attr(windows, path = "windows.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]

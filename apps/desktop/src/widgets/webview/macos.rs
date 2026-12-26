@@ -1,5 +1,6 @@
 //! The macOS side, a stub: the WKWebView that Tauri adds, with no change. A view keeps square
-//! corners and covers the buttons of its widget. It reports no loads, addresses or full screen.
+//! corners and covers the buttons of its widget. It reports no loads, addresses, full screen or
+//! text fields.
 //! WKWebView has no data folder, so all profiles share the data of the Default profile.
 
 use std::sync::mpsc;
@@ -48,6 +49,13 @@ pub fn keep_fullscreen<R: Runtime>(
     _window: Window<R>,
     _on_fullscreen: Channel<bool>,
 ) -> tauri::Result<()> {
+    Ok(())
+}
+
+pub async fn report_text_fields<R: Runtime>(
+    _webview: &Webview<R>,
+    _on_text_field: Channel<()>,
+) -> Result<(), String> {
     Ok(())
 }
 

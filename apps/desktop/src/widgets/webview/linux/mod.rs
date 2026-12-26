@@ -10,7 +10,7 @@ mod shape;
 use tauri::{Rect, Runtime, Webview};
 
 pub use capture::capture;
-pub use events::{keep_fullscreen, report_loads, report_sources};
+pub use events::{keep_fullscreen, report_loads, report_sources, report_text_fields};
 pub use layer::{set_bounds, take_keyboard};
 pub use profiles::release;
 pub use shape::shape;

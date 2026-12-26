@@ -9,6 +9,7 @@ import {
 	open,
 	show,
 	square,
+	tapTextField,
 	target
 } from './open-webview.stubs';
 
@@ -17,6 +18,24 @@ vi.mock('./stand-in', async () => (await import('./open-webview.mocks')).standIn
 vi.mock('./corner-buttons', async () =>
 	(await import('./open-webview.mocks')).cornerButtonsModule()
 );
+
+describe('a tap on a text field of the page', () => {
+	it('gives the view the keyboard', async () => {
+		open(target(onScreen));
+		await flush();
+		tapTextField();
+		expect(calls()).toEqual([['focus_borrow', { view: 'view-1' }]]);
+	});
+
+	it('does nothing after the view closes', async () => {
+		const close = open(target(onScreen));
+		await flush();
+		close();
+		tapTextField();
+		await flush();
+		expect(calls()).toEqual([['webview_close', { label: 'view-1' }]]);
+	});
+});
 
 describe('the keyboard button of a view', () => {
 	it('floats over the bottom right corner of every view, in a hole the view leaves', () => {
