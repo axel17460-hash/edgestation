@@ -130,6 +130,18 @@ export interface WidgetApi {
 	 */
 	webview(target: HTMLElement, url: string, options?: WebviewOptions): Cleanup;
 	/**
+	 * Holds a place for the floating video of the browser (picture-in-picture) over `target`. When
+	 * the user opens one, for example from YouTube, its window comes over `target`, as large as
+	 * fits, and `onChange` gets `true`. When the video closes, or the user drags it off the Edge,
+	 * `onChange` gets `false`. It also runs once with the state at the start. The window is above
+	 * the page and gets the touches there. While pages slide and while `target` is not fully on
+	 * screen, the video goes behind the Edge and still plays. There is one video, so the first
+	 * widget on screen gets it. Works on Windows, on the pages of the Edge. Elsewhere it shows the
+	 * error card. Needs `video`. When the widget unmounts, the video goes back to where the browser
+	 * opened it. The returned function does this earlier.
+	 */
+	floatingVideo(target: HTMLElement, onChange: (open: boolean) => unknown): Cleanup;
+	/**
 	 * Opens the web page `url` in the default browser of the machine, outside EdgeStation. Call
 	 * it when the user taps a link, because the browser comes in front of the other apps. Only
 	 * `http` and `https` addresses open. For others, the promise rejects. Needs `links`.

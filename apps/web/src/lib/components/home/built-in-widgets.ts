@@ -5,6 +5,7 @@ import Gauge from '@lucide/svelte/icons/gauge';
 import Globe from '@lucide/svelte/icons/globe';
 import ListChecks from '@lucide/svelte/icons/list-checks';
 import ListStart from '@lucide/svelte/icons/list-start';
+import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
 import Rocket from '@lucide/svelte/icons/rocket';
 import SlidersVertical from '@lucide/svelte/icons/sliders-vertical';
 import TvMinimalPlay from '@lucide/svelte/icons/tv-minimal-play';
@@ -54,6 +55,11 @@ export const builtInWidgets = [
 		icon: Globe,
 		name: 'URL',
 		text: 'Any web page, in a real browser view. Sign-ins last across restarts.'
+	},
+	{
+		icon: PictureInPicture2,
+		name: 'Floating video',
+		text: 'The video you pop out of your browser. It comes to the Edge by itself. Windows only.'
 	},
 	{
 		icon: TvMinimalPlay,

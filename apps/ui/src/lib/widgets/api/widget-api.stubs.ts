@@ -5,7 +5,16 @@ import { createPause } from './timers';
 import type { WidgetPermission, WidgetSurface } from '../types';
 import { openWebview } from '../webview/open-webview';
 
-const ALL: WidgetPermission[] = ['system', 'media', 'apps', 'audio', 'fetch', 'webview', 'links'];
+const ALL: WidgetPermission[] = [
+	'system',
+	'media',
+	'apps',
+	'audio',
+	'fetch',
+	'webview',
+	'video',
+	'links'
+];
 
 /** `permissions` is the list in the manifest. */
 export const setup = ({

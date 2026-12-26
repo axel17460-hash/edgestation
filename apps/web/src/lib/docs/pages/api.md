@@ -30,6 +30,7 @@ The API is deliberately small for now, and will grow. Set the manifest's [`minAp
 | `fetch(input, init?)`        | The web's `fetch`, without CORS. [Fetch](/docs/api/fetch)                                                       |
 | `storage`                    | Data kept across remounts and restarts. [Storage](/docs/api/storage)                                            |
 | `webview(el, url, options?)` | A web page in a native browser view over `el`. [Web views](/docs/api/webview)                                   |
+| `floatingVideo(el, fn)`      | The floating video of the browser (picture-in-picture) over `el`. [Floating video](/docs/api/floating-video)    |
 | `openUrl(url)`               | A web page in the default browser, outside EdgeStation. [Links](/docs/api/links)                                |
 | `every(ms, fn)`              | A `setInterval` managed for the widget. [Timers and helpers](/docs/api/helpers#api-every)                       |
 | `after(ms, fn)`              | A `setTimeout` managed for the widget. [Timers and helpers](/docs/api/helpers#api-after)                        |
@@ -42,11 +43,11 @@ The API is deliberately small for now, and will grow. Set the manifest's [`minAp
 
 ## Permissions
 
-`system()`, `topPrograms()`, `media`, `apps`, `audio`, `fetch`, `webview` and `openUrl()` work only when the manifest lists their [permission](/docs/manifest#permissions). Otherwise a call shows the widget's error card and throws. The other members need nothing.
+`system()`, `topPrograms()`, `media`, `apps`, `audio`, `fetch`, `webview`, `floatingVideo` and `openUrl()` work only when the manifest lists their [permission](/docs/manifest#permissions). Otherwise a call shows the widget's error card and throws. The other members need nothing.
 
 ## Released on unmount
 
-Everything a widget registers through the `api` is released when it unmounts: `every` and `after` timers are cleared, web views close, scrollbars are removed, listeners stop and unanswered `fetch` requests are cancelled. Members that return a cleanup function (`every`, `after`, `webview`, `scrollbars`, `media.onChange`, `audio.onChange`, `audio.onLevels`) also let you release one sooner.
+Everything a widget registers through the `api` is released when it unmounts: `every` and `after` timers are cleared, web views close, the floating video goes back to its place, scrollbars are removed, listeners stop and unanswered `fetch` requests are cancelled. Members that return a cleanup function (`every`, `after`, `webview`, `floatingVideo`, `scrollbars`, `media.onChange`, `audio.onChange`, `audio.onLevels`) also let you release one sooner.
 
 ## Read on demand
 

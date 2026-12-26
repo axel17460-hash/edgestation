@@ -120,6 +120,12 @@ export const sections: DocSection[] = [
 				description: 'Show a whole web page in a native browser view with api.webview().'
 			},
 			{
+				slug: 'api/floating-video',
+				title: 'Floating video',
+				description:
+					"Hold the browser's picture-in-picture window in a card with api.floatingVideo()."
+			},
+			{
 				slug: 'api/links',
 				title: 'Links',
 				description: 'Open a web page in the default browser with api.openUrl().'
