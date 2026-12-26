@@ -28,6 +28,7 @@ pub async fn report_text_fields<R: Runtime>(
     // The system gives the keys of each `RandomState` hasher at random.
     let secret = format!("{:016x}", RandomState::new().hash_one(webview.label()));
     let script = SCRIPT.replace("SECRET", &secret);
+    let expected = format!("text-field {secret}");
     let (done_tx, done) = mpsc::channel();
     webview
         .with_webview(move |platform| {
@@ -36,10 +37,10 @@ pub async fn report_text_fields<R: Runtime>(
                 // SAFETY: a WebView2 call on the thread that runs its events. It allocates the
                 // string for the caller, and `take_pwstr` frees it.
                 let message = unsafe {
-                    args.ok_or_else(Error::empty)?.WebMessageAsJson(&mut message)?;
+                    args.ok_or_else(Error::empty)?.TryGetWebMessageAsString(&mut message)?;
                     take_pwstr(message)
                 };
-                if is_from_script(&message, &secret) {
+                if message == expected {
                     let _ = on_text_field.send(());
                 }
                 Ok(())
@@ -67,28 +68,13 @@ pub async fn report_text_fields<R: Runtime>(
     receive(done).await?
 }
 
-/// Tells if `message`, in JSON, is the message that the script with `secret` sends.
-fn is_from_script(message: &str, secret: &str) -> bool {
-    serde_json::from_str::<serde_json::Value>(message)
-        .is_ok_and(|message| message["textField"] == secret)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn only_the_script_can_report_a_text_field() {
-        assert!(is_from_script(r#"{"textField":"5ec4e7"}"#, "5ec4e7"));
-        for message in
-            [r#"{"textField":"SECRET"}"#, r#"{"textField":null}"#, r#""5ec4e7""#, "[]", ""]
-        {
-            assert!(!is_from_script(message, "5ec4e7"), "{message}");
-        }
-    }
-
-    #[test]
-    fn the_script_takes_the_secret_once() {
+    fn the_script_sends_the_secret_once() {
         assert_eq!(SCRIPT.matches("SECRET").count(), 1);
+        assert!(SCRIPT.contains("tell('text-field SECRET')"));
     }
 }

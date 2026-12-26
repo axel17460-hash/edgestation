@@ -119,18 +119,23 @@ def rect(hwnd):
     return r
 
 
-def touch(x, y):
+def touch(x, y, half=2):
     info = PointerTouchInfo()
     p = info.pointerInfo
     p.pointerType, p.pointerId, p.pixel = 2, 0, w.POINT(x, y)
     info.touchMask, info.orientation, info.pressure = 7, 90, 32000
-    info.contact = w.RECT(x - 2, y - 2, x + 2, y + 2)
+    info.contact = w.RECT(x - half, y - half, x + half, y + half)
     # Down, then up, each in range and in contact as a finger is.
     for flags in (0x10002 | 0x4, 0x20002 | 0x4, 0x40000):
         p.pointerFlags = flags
         if not user32.InjectTouchInput(1, c.byref(info)):
             raise c.WinError(c.get_last_error())
         time.sleep(0.04)
+
+
+def finger(x, y):
+    """A touch as wide as a finger on the Xeneon Edge, about 8 mm at 183 dpi."""
+    touch(x, y, 28)
 
 
 def click(x, y):
@@ -256,6 +261,10 @@ def main():
         check("a mouse click on the text field takes it", [play, (click, field)], "kl", "page")
         check("the keyboard button, then the text field",
               [play, (touch, button), (touch, field)], "mn", "page")
+        check("a finger on the text field takes it", [play, (finger, field)], "op", "page")
+        near = (button[0] - 12, button[1] - 8)
+        check("a finger on the keyboard button gives it back", [(finger, near)], "q", "game")
+        check("a finger on the keyboard button takes it", [(finger, near)], "r", "page")
     finally:
         app.kill()
         game.kill()

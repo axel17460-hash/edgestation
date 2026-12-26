@@ -5,6 +5,8 @@
 	const host = globalThis.chrome?.webview;
 	if (!host) return;
 	// Keep the function of the browser. The page can replace it later to read the secret.
+	// The message is a string, because the handler of wry fails on all others. Then WebView2 does not
+	// call the handler of the app.
 	const tell = host.postMessage.bind(host);
 
 	const UNTYPED = /^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/;
@@ -24,7 +26,7 @@
 			// cursor in its field.
 			if (!event.isTrusted) return;
 			if (event.composedPath().some((el) => takesText(el) || takesText(el.control))) {
-				tell({ textField: 'SECRET' });
+				tell('text-field SECRET');
 			}
 		},
 		true
