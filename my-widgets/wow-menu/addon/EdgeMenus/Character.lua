@@ -64,10 +64,12 @@ end
 local function Save()
 	if not now then return end
 	local db = EdgeMenusDB
-	if type(db) ~= "table" or type(db.characters) ~= "table" then
-		db = { characters = {} }
+	if type(db) ~= "table" then
+		db = {}
 		EdgeMenusDB = db
 	end
+	-- Other addons may keep something here for the Edge (EdgePolestar does): leave what is not ours.
+	if type(db.characters) ~= "table" then db.characters = {} end
 	local line = Line(now) .. ";professions=" .. table.concat(ns.professions, " ") .. ";time=" .. time()
 	local me = "name=" .. now[1][2] .. ";realm=" .. now[2][2] .. ";"
 	local list = { line }

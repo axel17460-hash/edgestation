@@ -95,6 +95,7 @@ owner:SetScript("OnEvent", Bind)
 
 -- By skill line, the game's number for a profession. The same combinations as in the widget
 -- (professions.js). No F4: Alt+F4 closes the game. Skinning has no window.
+-- Alt+Shift+F1 and Alt+Shift+F2 belong to the EdgePolestar addon.
 local PROFESSIONS = {
 	[171] = "ALT-CTRL-SHIFT-F1", -- Alchemy
 	[164] = "ALT-CTRL-SHIFT-F2", -- Blacksmithing
