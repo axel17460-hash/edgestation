@@ -5,6 +5,7 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Globe from '@lucide/svelte/icons/globe';
 	import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
+	import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { PERMISSIONS, shownPermissions } from '#lib/widgets/permissions.ts';
@@ -17,6 +18,7 @@
 		audio: Volume2,
 		fetch: Globe,
 		webview: PanelsTopLeft,
+		video: PictureInPicture2,
 		links: ExternalLink
 	};
 

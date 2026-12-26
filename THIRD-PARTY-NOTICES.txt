@@ -2474,9 +2474,9 @@ style-to-object 1.0.14
 svelte 5.57.3
   License: MIT
   Source: https://github.com/sveltejs/svelte
-  In: interface, clock widget, launcher widget, logs-timeline widget,
-      media widget, mixer widget, performance widget, todo widget, url widget,
-      weather widget, youtube widget
+  In: interface, clock widget, floating-video widget, launcher widget,
+      logs-timeline widget, media widget, mixer widget, performance widget,
+      todo widget, url widget, weather widget, youtube widget
   Notices: [222]
 
 svelte-toolbelt 0.10.7

@@ -11,6 +11,7 @@ mod backdrop;
 mod blocking;
 mod changes;
 mod cursor;
+mod floating_video;
 mod focus;
 mod fullscreen;
 mod http;
@@ -51,6 +52,7 @@ pub fn run() {
             widgets::webview::control::close_on_reload(page, payload);
             audio::stop_on_reload(page, payload);
             media::stop_on_reload(page, payload);
+            floating_video::stop_on_reload(page, payload);
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
@@ -72,6 +74,8 @@ pub fn run() {
             audio::audio_meters,
             cursor::cursor_keep,
             cursor::cursor_return,
+            floating_video::floating_video_place,
+            floating_video::floating_video_watch,
             focus::focus_borrow,
             focus::focus_return,
             app_windows::edge_visible,

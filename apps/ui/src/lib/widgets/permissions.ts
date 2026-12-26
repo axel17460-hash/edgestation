@@ -40,6 +40,11 @@ export const PERMISSIONS: Record<
 		allows: 'Open web pages with the sign-ins of a browser profile.',
 		tried: 'open a web page'
 	},
+	video: {
+		label: 'Floating video',
+		allows: 'Hold the floating video of your browser (picture-in-picture) in its card.',
+		tried: 'move the floating video of your browser'
+	},
 	links: {
 		label: 'Links',
 		allows: 'Open web pages in your default browser.',

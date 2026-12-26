@@ -37,7 +37,7 @@
 	import { bindShortcuts } from '#lib/tauri/shortcuts.ts';
 	import { setFrozen } from '#lib/widgets/api/timers.ts';
 	import { watchWidgetChanges } from '#lib/widgets/revisions.svelte.ts';
-	import { overlay } from '#lib/widgets/webview/motion.ts';
+	import { layoutChanged, overlay } from '#lib/widgets/webview/motion.ts';
 
 	let hidden = $state(false);
 	$effect(() => {
@@ -47,9 +47,12 @@
 			.catch(console.error);
 	});
 
+	/** The Edge comes above the floating video too, so the video must come back up. */
+	const bringToFront = () => bringEdgeToFront().then(layoutChanged);
+
 	async function toggleEdge() {
 		const shows = await setEdgeVisible(hidden);
-		if (shows) await bringEdgeToFront();
+		if (shows) await bringToFront();
 		hidden = !shows;
 	}
 
@@ -78,7 +81,7 @@
 		previousPage: () => carousel.turn(-1),
 		nextPage: () => carousel.turn(1),
 		goToPage: () => carousel.find(),
-		bringToFront: () => void bringEdgeToFront().catch(console.error),
+		bringToFront: () => void bringToFront().catch(console.error),
 		toggleEdge: () => void toggleEdge().catch(console.error)
 	};
 	$effect(() =>

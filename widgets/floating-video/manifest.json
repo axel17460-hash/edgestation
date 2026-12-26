@@ -1,0 +1,12 @@
+{
+	"$schema": "../../packages/sdk/manifest.schema.json",
+	"name": "Floating video",
+	"version": "1.0.0",
+	"description": "Holds the video that you pop out of your browser (picture-in-picture), for example from YouTube. The video comes here by itself when it opens. To take it away, drag it off the Edge. Works on Windows.",
+	"author": "EdgeStation",
+	"main": "dist/main.js",
+	"icon": "icon.svg",
+	"size": { "w": 4, "h": 2 },
+	"idle": true,
+	"permissions": ["video"]
+}

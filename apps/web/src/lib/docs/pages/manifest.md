@@ -47,7 +47,7 @@ With the SDK, set it to the SDK version you build with: the two are released tog
 
 ## `permissions`
 
-Seven members of the `api` reach the machine or the web, and a widget must ask for each one it uses:
+Eight members of the `api` reach the machine or the web, and a widget must ask for each one it uses:
 
 | Permission | Gives                                                                             |
 | ---------- | --------------------------------------------------------------------------------- |
@@ -57,6 +57,7 @@ Seven members of the `api` reach the machine or the web, and a widget must ask f
 | `audio`    | [`api.audio`](/docs/api/audio)                                                    |
 | `fetch`    | [`api.fetch`](/docs/api/fetch)                                                    |
 | `webview`  | [`api.webview`](/docs/api/webview), and a Profile choice in the widget's settings |
+| `video`    | [`api.floatingVideo`](/docs/api/floating-video)                                   |
 | `links`    | [`api.openUrl`](/docs/api/links)                                                  |
 
 The other members (`storage`, `every`, `loading`, ...) only touch the widget itself, so they need nothing. A manifest without `permissions` gets none.

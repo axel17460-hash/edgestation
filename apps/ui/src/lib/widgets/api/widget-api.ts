@@ -15,6 +15,7 @@ import type {
 	WidgetSettingValues,
 	WidgetSurface
 } from '../types';
+import { holdFloatingVideo } from '../floating-video';
 import { setIdle } from '../idle.svelte';
 import { PERMISSIONS } from '../permissions';
 import { appIconUrl, widgetUrl } from '../url';
@@ -126,6 +127,9 @@ export function createWidgetApi(
 		},
 		webview: gate('webview', (target: HTMLElement, url: string, options: WebviewOptions = {}) =>
 			track(openWebview(target, url, options, profile, report, loading))
+		),
+		floatingVideo: gate('video', (target: HTMLElement, onChange: (open: boolean) => unknown) =>
+			track(holdFloatingVideo(target, scope.guard(onChange), report))
 		),
 		openUrl: gate('links', (url: string) => invoke<void>('open_link', { url })),
 		scrollbars(viewport: HTMLElement) {

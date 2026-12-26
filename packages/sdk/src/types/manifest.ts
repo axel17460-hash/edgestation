@@ -5,7 +5,7 @@ import type { WidgetSetting } from './settings.js';
  * `topPrograms`. The other members of `api` need no permission.
  */
 export type WidgetPermission =
-	'system' | 'media' | 'apps' | 'audio' | 'fetch' | 'webview' | 'links';
+	'system' | 'media' | 'apps' | 'audio' | 'fetch' | 'webview' | 'video' | 'links';
 
 /**
  * The contents of the `manifest.json` of a widget, as the host gives it to the widget in
