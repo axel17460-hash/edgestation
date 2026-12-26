@@ -42,6 +42,11 @@ export interface WidgetManifest {
 	 * Ambient.
 	 */
 	ambient?: boolean;
+	/**
+	 * Set it to `true` when the widget calls `api.idle`. Only these widgets can be set to show only
+	 * while they have something to show.
+	 */
+	idle?: boolean;
 	/** The options that the user can set for each placement, in display order. */
 	settings?: WidgetSetting[];
 	/**

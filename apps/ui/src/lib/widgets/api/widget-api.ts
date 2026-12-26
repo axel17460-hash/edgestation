@@ -15,6 +15,7 @@ import type {
 	WidgetSettingValues,
 	WidgetSurface
 } from '../types';
+import { setIdle } from '../idle.svelte';
 import { PERMISSIONS } from '../permissions';
 import { appIconUrl, widgetUrl } from '../url';
 import { openWebview } from '../webview/open-webview';
@@ -53,6 +54,7 @@ export function createWidgetApi(
 		};
 	};
 	const loading = createLoading(scope, showLoading);
+	scope.add(() => setIdle(instanceId, false));
 	// Throw the error again in a guard. It shows the error card if the widget is still there, also
 	// when a plain event listener made the call.
 	const report = scope.guard((error: unknown) => {
@@ -106,6 +108,9 @@ export function createWidgetApi(
 		asset: (path: string) => widgetUrl(manifest.id, path),
 		guard: scope.guard,
 		loading,
+		idle(value: boolean) {
+			if (!scope.disposed) setIdle(instanceId, value);
+		},
 		every(ms: number, fn: () => unknown) {
 			return track(interval(pause, ms, scope.guard(fn)));
 		},

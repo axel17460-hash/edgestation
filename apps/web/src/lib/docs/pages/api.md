@@ -35,6 +35,7 @@ The API is deliberately small for now, and will grow. Set the manifest's [`minAp
 | `after(ms, fn)`              | A `setTimeout` managed for the widget. [Timers and helpers](/docs/api/helpers#api-after)                        |
 | `guard(fn)`                  | Wraps a callback so its errors show the error card. [Timers and helpers](/docs/api/helpers#api-guard)           |
 | `loading(task)`              | Shows a loading indicator on the card until `task` settles. [Timers and helpers](/docs/api/helpers#api-loading) |
+| `idle(value)`                | Tells if the widget has nothing to show now. [Timers and helpers](/docs/api/helpers#api-idle)                   |
 | `onDispose(fn)`              | Runs `fn` when the widget unmounts. [Timers and helpers](/docs/api/helpers#api-ondispose)                       |
 | `asset(path)`                | URL of a file in the widget folder. [Timers and helpers](/docs/api/helpers#api-asset)                           |
 | `scrollbars(el)`             | The app's overlay scrollbars for a scrolling element. [Timers and helpers](/docs/api/helpers#api-scrollbars)    |

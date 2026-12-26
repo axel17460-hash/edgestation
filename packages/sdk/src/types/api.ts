@@ -95,6 +95,14 @@ export interface WidgetApi {
 	 */
 	loading<T>(task: Promise<T>): Promise<T>;
 	/**
+	 * Tells the host if the widget has nothing to show now, for example no call or no download. A
+	 * contextual area can hide the widget then, and show another one or give its space away. The
+	 * widget stays mounted while it is hidden, so it can call `idle(false)` to come back. In other
+	 * places, this changes nothing, so still draw an empty state. A widget is not idle until it
+	 * says so. Set `idle` in the manifest too.
+	 */
+	idle(value: boolean): void;
+	/**
 	 * A guarded `setInterval` that the host clears when the widget unmounts. It stops while the
 	 * page of the widget is off screen or the Edge is frozen. The Edge is frozen when another
 	 * app is full screen. When it starts again, it ticks immediately. Returns a function that

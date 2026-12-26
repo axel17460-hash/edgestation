@@ -128,7 +128,7 @@ export const sections: DocSection[] = [
 				slug: 'api/helpers',
 				title: 'Timers and helpers',
 				description:
-					'api.every, api.after, api.guard, api.loading, api.onDispose, api.asset and api.scrollbars.'
+					'api.every, api.after, api.guard, api.loading, api.idle, api.onDispose, api.asset and api.scrollbars.'
 			},
 			{
 				slug: 'sdk',
