@@ -74,6 +74,18 @@ pub async fn open_programs_list() -> Result<Vec<Program>, String> {
     .await
 }
 
+/// The processes that have a window now, the last used one first. A window that starts to watch
+/// reads them once, because the events only tell of the programs that come to the front later.
+#[tauri::command]
+pub fn open_programs_windows() -> Vec<Running> {
+    let mut seen = HashSet::new();
+    native::window_owners()
+        .into_iter()
+        .filter(|&pid| seen.insert(pid))
+        .filter_map(|pid| Some(Running { pid, file: file_of(&image_path(pid as usize)?) }))
+        .collect()
+}
+
 /// The ones of `programs` that still run.
 #[tauri::command]
 pub fn open_programs_running(programs: Vec<Running>) -> Vec<Running> {

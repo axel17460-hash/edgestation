@@ -12,6 +12,9 @@ export interface OpenProgram {
 
 export const listOpenPrograms = () => invoke<OpenProgram[]>('open_programs_list');
 
+/** The processes that have a window now, the last used one first. */
+export const listWindows = () => invoke<Running[]>('open_programs_windows');
+
 /** Returns the ones of `programs` that still run. */
 export const stillRunning = (programs: Running[]) =>
 	invoke<Running[]>('open_programs_running', { programs });

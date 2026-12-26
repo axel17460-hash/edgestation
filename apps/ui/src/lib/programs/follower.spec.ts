@@ -89,6 +89,26 @@ describe('a program that turns by itself', () => {
 	});
 });
 
+describe('the programs that are open when the Edge starts', () => {
+	it('turn to the page of the last used one only', () => {
+		follower.start([{ pid: 9, file: 'notepad.exe' }, JP, WOW, { ...JP, pid: 10 }]);
+		expect(shown).toBe('japanese');
+		expect(follower.running).toHaveLength(3);
+		follower.front(WOW);
+		expect(shown).toBe('japanese');
+	});
+	it('go back when they close', () => {
+		follower.start([WOW]);
+		close(WOW);
+		expect(shown).toBe('home');
+	});
+	it('ask first when they should', () => {
+		follower.start([CHAT]);
+		expect(shown).toBe('home');
+		expect(offer).toEqual({ program: 'chat', page: 'talk' });
+	});
+});
+
 describe('two programs', () => {
 	it('go back one after the other', () => {
 		follower.front(WOW);

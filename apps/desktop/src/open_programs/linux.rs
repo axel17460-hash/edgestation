@@ -69,6 +69,7 @@ fn listen(x11: &X11, wake: Window, app: &AppHandle) {
 }
 
 /// The processes of the windows that the window manager lists, without the ones of this app.
+/// The front window comes first.
 pub fn window_owners() -> Vec<u32> {
     let Some(x11) = kept() else { return Vec::new() };
     let mut owners: Vec<u32> =

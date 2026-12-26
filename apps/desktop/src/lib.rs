@@ -98,6 +98,7 @@ pub fn run() {
             open_programs::open_programs_list,
             open_programs::open_programs_running,
             open_programs::open_programs_watch,
+            open_programs::open_programs_windows,
             system::system_info,
             system::system_top_programs,
             widgets::installed::widgets_list,
