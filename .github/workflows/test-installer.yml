@@ -1,0 +1,38 @@
+name: Test installer
+
+# Builds a Windows installer of a pull request, to try it on a PC before the merge. It is not signed
+# for the updater and it goes to no release. Download it from the artifacts of the run.
+on:
+  pull_request:
+    paths: ['apps/desktop/**', 'apps/ui/**', '.github/workflows/test-installer.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: test-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EdgeStation-windows-setup
+          path: apps/desktop/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
