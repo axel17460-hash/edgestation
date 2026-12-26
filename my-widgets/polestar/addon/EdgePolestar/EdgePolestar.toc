@@ -1,0 +1,8 @@
+## Interface: 16002, 16001
+## Title: Edge Polestar
+## Notes: Hands your Polestar guide to the Polestar widget of the Xeneon Edge (EdgeStation).
+## Author: Axel
+## Version: 1.0.0
+## Dependencies: Polestar, EdgeMenus
+
+Guide.lua

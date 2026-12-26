@@ -1,0 +1,24 @@
+{
+	"name": "Polestar",
+	"version": "1.0.0",
+	"description": "Your Polestar leveling guide for WoW Forever: the step you are on, what to do, the map and the steps after it. Needs the helper of the WoW Menus widget and the Edge Polestar addon.",
+	"author": "Axel",
+	"minAppVersion": "0.13.0",
+	"main": "main.js",
+	"styles": "styles.css",
+	"icon": "icon.svg",
+	"size": { "w": 4, "h": 2 },
+	"permissions": ["fetch", "apps"],
+	"settings": [
+		{
+			"key": "map",
+			"label": "Map",
+			"type": "select",
+			"default": "show",
+			"options": [
+				{ "value": "show", "label": "When there is room" },
+				{ "value": "hide", "label": "Hidden" }
+			]
+		}
+	]
+}
