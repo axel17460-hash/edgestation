@@ -2,9 +2,9 @@ import { check, type Update } from '@tauri-apps/plugin-updater';
 import { openLink } from '#lib/tauri/links.ts';
 import { installUpdate } from '#lib/tauri/updater.ts';
 
-const CHANGELOG = 'https://chainlist.github.io/edgestation/changelog';
+const CHANGELOG = 'https://github.com/axel17460-hash/edgestation/releases';
 
-/** Opens the changelog of the website in the browser, so the user can read what a release changes. */
+/** Opens the releases on GitHub in the browser, so the user can read what a release changes. */
 export function openChangelog() {
 	openLink(CHANGELOG).catch(console.error);
 }
@@ -40,8 +40,10 @@ export function createAppUpdate() {
 		async check() {
 			busy = true;
 			error = undefined;
+			const before = update;
 			try {
 				update = (await check()) ?? undefined;
+				before?.close().catch(console.error);
 				return update;
 			} catch (e) {
 				console.error(e);

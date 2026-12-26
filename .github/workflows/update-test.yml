@@ -1,0 +1,63 @@
+name: Update test
+
+# Checks on Windows that an installed app replaces itself with a newer release, with no click
+# (scripts/update-test/run.py). It uses a signing key made for this run only.
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/tauri*.json'
+      - 'apps/desktop/src/idle/**'
+      - 'apps/ui/src/lib/components/edge/UpdatePrompt.svelte'
+      - 'apps/ui/src/lib/state/app-update.svelte.ts'
+      - 'apps/ui/src/lib/tauri/updater.ts'
+      - 'scripts/update-test/**'
+      - '.github/workflows/update-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: update-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Update on Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - run: pnpm install --frozen-lockfile
+      - name: Build an old and a new version
+        run: |
+          pnpm tauri signer generate --ci -w "$RUNNER_TEMP/test.key"
+          export TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/test.key")"
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=
+          mkdir -p "$RUNNER_TEMP/builds"
+          for version in 0.90.1 0.90.2; do
+            jq -n --arg version "$version" --arg key "$(cat "$RUNNER_TEMP/test.key.pub")" '{
+              version: $version,
+              plugins: { updater: {
+                pubkey: $key,
+                endpoints: ["http://127.0.0.1:8138/latest.json"],
+                dangerousInsecureTransportProtocol: true
+              } }
+            }' > apps/desktop/tauri.test.conf.json
+            pnpm tauri build --bundles nsis --config tauri.updater.conf.json --config tauri.test.conf.json
+          done
+          cp apps/desktop/target/release/bundle/nsis/* "$RUNNER_TEMP/builds/"
+          ls -l "$RUNNER_TEMP/builds"
+      - run: python scripts/update-test/run.py "$RUNNER_TEMP/builds" 0.90.1 0.90.2
+        timeout-minutes: 10

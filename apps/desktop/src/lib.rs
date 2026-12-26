@@ -15,6 +15,7 @@ mod focus;
 mod fullscreen;
 mod http;
 mod identify;
+mod idle;
 mod links;
 mod media;
 mod monitors;
@@ -84,6 +85,7 @@ pub fn run() {
             backdrop::glass_backdrop_stop,
             backdrop::glass_backdrop_interval,
             fullscreen::fullscreen_watch,
+            idle::idle_mark,
             identify::identify_prepare,
             identify::identify_screens,
             identify::identify_release,

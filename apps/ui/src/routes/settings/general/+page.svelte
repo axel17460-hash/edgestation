@@ -7,7 +7,11 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { createAppUpdate, openChangelog } from '#lib/state/app-update.svelte.ts';
-	import { freezeOnFullscreen, returnMouseAfterTouch } from '#lib/state/settings.svelte.ts';
+	import {
+		freezeOnFullscreen,
+		installUpdates,
+		returnMouseAfterTouch
+	} from '#lib/state/settings.svelte.ts';
 	import { appVersion } from '#lib/tauri/app-version.ts';
 
 	const id = $props.id();
@@ -109,9 +113,19 @@
 
 	<SettingsGroup title="Updates">
 		<SettingsRow
+			label="Install updates on their own"
+			description="Installs a newer release when EdgeStation opens, or once you leave the PC alone for 3 minutes. It never does while a game or video is full screen. The Edge closes for a few seconds. With this off, it asks on the Edge first."
+			for="{id}-updates"
+		>
+			<Switch
+				id="{id}-updates"
+				bind:checked={() => installUpdates.current, (on) => (installUpdates.current = on)}
+			/>
+		</SettingsRow>
+		<SettingsRow
 			label={version ? `Version ${version}` : 'Version'}
 			description={updateStatus ??
-				'EdgeStation looks for a newer release each time it opens, and asks on the Edge before it installs it.'}
+				'EdgeStation looks for a newer release when it opens and every 15 minutes after that.'}
 			error={offer.error}
 		>
 			<Button variant="link" onclick={openChangelog}><ExternalLink />What's new</Button>

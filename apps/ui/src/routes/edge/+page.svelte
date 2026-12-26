@@ -98,15 +98,10 @@
 
 	let openPage = $state(0);
 
-	let frozen = $state(false);
-	$effect(() => {
-		if (!freezeOnFullscreen.current) return;
-		const stop = watchFullscreenApp((fullscreen) => (frozen = fullscreen));
-		return () => {
-			stop();
-			frozen = false;
-		};
-	});
+	// `undefined` until the host sends the first state.
+	let fullscreen = $state<boolean>();
+	$effect(() => watchFullscreenApp((on) => (fullscreen = on)));
+	const frozen = $derived(freezeOnFullscreen.current && fullscreen === true);
 	const still = $derived(frozen || hidden);
 	$effect(() => {
 		setFrozen(still);
@@ -209,6 +204,6 @@
 	{/if}
 	<AmbientIntro />
 	<CommunityIntro />
-	<UpdatePrompt />
+	<UpdatePrompt {fullscreen} />
 	<BanNotice />
 </main>
