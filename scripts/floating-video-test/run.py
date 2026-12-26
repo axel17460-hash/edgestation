@@ -233,8 +233,8 @@ def main():
             def pop_out():
                 user32.SetForegroundWindow(browser)
                 click(*middle(browser))
-                time.sleep(1)
-                if name == "firefox":
+                # An older Firefox opens it only with its shortcut. Both would open two.
+                if name == "firefox" and not soon(floating, 4):
                     press(CONTROL, SHIFT, 0xDD)
 
             pop_out()
