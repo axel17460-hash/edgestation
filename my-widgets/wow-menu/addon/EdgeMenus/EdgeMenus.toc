@@ -2,7 +2,7 @@
 ## Title: Edge Menus
 ## Notes: Links the WoW Menus widget of the Xeneon Edge (EdgeStation) to the game: a hidden key for each menu, and your character's info when you log out.
 ## Author: Axel
-## Version: 1.0.1
+## Version: 1.0.2
 ## SavedVariables: EdgeMenusDB
 
 Keys.lua

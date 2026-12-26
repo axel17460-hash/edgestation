@@ -24,6 +24,22 @@ local owner = CreateFrame("Frame")
 ns.missing = {} -- the menus with no command in this client
 ns.commands = {} -- its commands for windows, to find the right one when one is missing
 
+-- Clicks a button of the game once for each press, when the key comes up. Bound directly, the key clicked
+-- the Group Finder button on its way down and again on its way up: the window opened and closed.
+local clickers = {}
+local function Clicker(id, target)
+	local clicker = clickers[id]
+	if not clicker then
+		clicker = CreateFrame("Button", "EdgeMenusClick_" .. id, UIParent, "SecureActionButtonTemplate")
+		clicker:RegisterForClicks("AnyUp")
+		clicker:SetAttribute("useOnKeyDown", false)
+		clicker:SetAttribute("type", "click")
+		clickers[id] = clicker
+	end
+	clicker:SetAttribute("clickbutton", target)
+	return clicker:GetName()
+end
+
 local function Bind()
 	-- The game refuses new keys during a fight.
 	if InCombatLockdown() then
@@ -58,7 +74,7 @@ local function Bind()
 		local button
 		for _, name in ipairs(not found and menu[4] or {}) do
 			if type(_G[name]) == "table" and _G[name].GetName then
-				button = name
+				button = Clicker(id, _G[name])
 				break
 			end
 		end
