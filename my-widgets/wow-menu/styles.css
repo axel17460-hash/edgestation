@@ -71,6 +71,25 @@
 	display: none;
 }
 
+/* Icons only: the picture is the button. The line icons keep their tile. */
+.bare .tile:has(img) {
+	background: none;
+}
+
+.bare .tile:active img {
+	filter: brightness(1.35);
+}
+
+.bare .tile.sent img {
+	outline: 4px solid var(--primary);
+	outline-offset: -4px;
+}
+
+.bare .icon svg {
+	padding: 18%;
+	box-sizing: border-box;
+}
+
 .tile:focus-visible,
 .retry:focus-visible {
 	outline: 2px solid var(--ring);

@@ -123,7 +123,7 @@ export default {
 				pad.replaceChildren(notice('No buttons', 'Give a menu its key in the widget’s settings.'));
 				return;
 			}
-			const plan = grid(w, height, tiles.length);
+			const plan = grid(w, height, tiles.length, api.settings.names === 'show');
 			pad.className = `pad${plan.font ? '' : ' bare'}`;
 			pad.style.gridTemplateColumns = `repeat(${plan.cols}, minmax(0, 1fr))`;
 			pad.style.gridAutoRows = `calc((100% - ${(plan.rows - 1) * plan.gap}px) / ${plan.rows})`;

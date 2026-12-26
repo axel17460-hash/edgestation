@@ -2,17 +2,18 @@
 const MIN = 56; // smallest side of a button, for a finger
 const GAP = 8;
 
-function look(width, height) {
+function look(width, height, names) {
 	const font = Math.min(width * 0.15, height * 0.2, 20);
-	const labelled = font >= 11;
+	const labelled = names && font >= 11;
 	return {
 		font: labelled ? font : 0,
-		icon: Math.min(labelled ? height * 0.5 : height * 0.6, width * 0.6, 64)
+		// The pictures of the game are 60 px wide: much larger and they blur.
+		icon: labelled ? Math.min(height * 0.5, width * 0.6, 64) : Math.min(height, width, 112)
 	};
 }
 
 /** The grid with the largest buttons. Drops the last ones when they get too small. */
-export function grid(w, h, count) {
+export function grid(w, h, count, names) {
 	const pad = 2 * GAP;
 	for (let n = count; ; n--) {
 		let best = null;
@@ -25,7 +26,7 @@ export function grid(w, h, count) {
 			if (!best || side > best.side) best = { side, cols, rows, width, height };
 		}
 		if (Math.min(best.width, best.height) >= MIN || n === 1) {
-			return { ...best, count: n, gap: GAP, ...look(best.width, best.height) };
+			return { ...best, count: n, gap: GAP, ...look(best.width, best.height, names) };
 		}
 	}
 }
