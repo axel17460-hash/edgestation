@@ -18,6 +18,16 @@ export interface Placement extends Rect {
 	profile?: string;
 }
 
+/** A program that turns the Edge to a page when it opens. */
+export interface PageProgram {
+	/** The file name of its executable, in lower case, for example `wow.exe`. */
+	file: string;
+	/** The name that people know it by. */
+	name: string;
+	/** True to ask on the Edge before the page turns. */
+	ask?: boolean;
+}
+
 /** One swipeable page of the Edge display, or of Ambient. */
 export interface Page {
 	id: string;
@@ -30,6 +40,8 @@ export interface Page {
 	 * rect is not used. Without it, closed Ambient is empty.
 	 */
 	closed?: Placement;
+	/** Edge pages only. The programs that open this page. A program is on one page at most. */
+	programs?: PageProgram[];
 }
 
 export type GridSize = Pick<Page, 'cols' | 'rows'>;

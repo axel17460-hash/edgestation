@@ -11,6 +11,7 @@ use x11rb::rust_connection::RustConnection;
 x11rb::atom_manager! {
     pub Atoms: AtomsCookie {
         _NET_ACTIVE_WINDOW,
+        _NET_CLIENT_LIST,
         _NET_WM_PID,
         _NET_WM_STATE,
         _NET_WM_STATE_FULLSCREEN,
@@ -73,8 +74,17 @@ impl X11 {
 
     /// True if `window` belongs to this app.
     pub fn is_own(&self, window: Window) -> bool {
-        let pid = self.cardinals(window, self.atoms._NET_WM_PID, AtomEnum::CARDINAL.into());
-        pid.first() == Some(&std::process::id())
+        self.pid_of(window) == Some(std::process::id())
+    }
+
+    /// The process that `window` belongs to, as its app reports it.
+    pub fn pid_of(&self, window: Window) -> Option<u32> {
+        self.cardinals(window, self.atoms._NET_WM_PID, AtomEnum::CARDINAL.into()).first().copied()
+    }
+
+    /// The windows of all apps, as the window manager lists them.
+    pub fn windows(&self) -> Vec<Window> {
+        self.cardinals(self.root, self.atoms._NET_CLIENT_LIST, AtomEnum::WINDOW.into())
     }
 
     /// The atoms in list property `property` of `window`, for example its `_NET_WM_STATE`.

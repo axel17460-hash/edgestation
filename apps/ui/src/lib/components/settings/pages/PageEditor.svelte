@@ -11,6 +11,7 @@
 	import ClosedWidget from './ClosedWidget.svelte';
 	import GridEditor from './GridEditor.svelte';
 	import PageForm from './PageForm.svelte';
+	import PagePrograms from './PagePrograms.svelte';
 	import WidgetSettings, { commitSettings } from './WidgetSettings.svelte';
 
 	/** The editor of page `id` in the page set of the context. */
@@ -69,6 +70,9 @@
 		</p>
 		<WidgetSettings {page} item={editing} onclose={close} />
 	</div>
+	{#if !set.closed}
+		<div class="mt-8"><PagePrograms {page} /></div>
+	{/if}
 {:else}
 	<PageHeader title="Page not found">
 		{#snippet actions()}

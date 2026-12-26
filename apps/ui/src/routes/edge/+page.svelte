@@ -7,6 +7,7 @@
 	import EdgeBackground from '#lib/components/edge/EdgeBackground.svelte';
 	import EdgeGlass from '#lib/components/edge/EdgeGlass.svelte';
 	import PageCarousel from '#lib/components/edge/PageCarousel.svelte';
+	import ProgramPages from '#lib/components/edge/ProgramPages.svelte';
 	import UpdatePrompt from '#lib/components/edge/UpdatePrompt.svelte';
 	import { setGlassCards } from '#lib/glass/cards.ts';
 	import { resolveShortcuts, type ShortcutAction } from '#lib/shortcuts/actions.ts';
@@ -94,6 +95,8 @@
 	);
 
 	$effect(() => onShowPageRequest((id) => carousel.show(id)));
+
+	let openPage = $state(0);
 
 	let frozen = $state(false);
 	$effect(() => {
@@ -188,6 +191,12 @@
 		pages={pages.current}
 		direction={pageDirection.current}
 		transition={pageTransition.current}
+		onturn={(index) => (openPage = index)}
+	/>
+	<ProgramPages
+		pages={pages.current}
+		shown={pages.current[openPage]?.id}
+		onshow={(id) => carousel.show(id)}
 	/>
 	{#if frozen}
 		<!-- Web views draw above the page, so they leave a hole for the badge (see `overlay`). -->
