@@ -23,7 +23,26 @@ export interface NativeView {
 const views = new Set<NativeView>();
 let placed: Promise<unknown> = Promise.resolve();
 
-export const isMoving = () => moving || !shown;
+/** The parts of a page that slide on their own, such as a contextual area under a swipe. */
+const movingParts = new Set<Element>();
+
+/** The element that holds the widget of `target` on the page, outside of its shadow root. */
+const onPage = (target: Element) => {
+	const root = target.getRootNode();
+	return root instanceof ShadowRoot ? root.host : target;
+};
+
+/** True if the pages, or the part of the page that holds `target`, move. */
+export const isMoving = (target: Element) =>
+	moving || !shown || [...movingParts].some((part) => part.contains(onPage(target)));
+
+/** Tells the native views in `part` of a page if it slides. The other views stay. */
+export function setPartMoving(part: Element, value: boolean) {
+	if (value === movingParts.has(part)) return;
+	if (value) movingParts.add(part);
+	else movingParts.delete(part);
+	layoutChanged();
+}
 
 export function setMoving(value: boolean) {
 	if (value === moving) return;

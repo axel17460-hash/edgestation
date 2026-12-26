@@ -1,9 +1,9 @@
-import { newId } from '#lib/lists.ts';
+import { newId, updateIn } from '#lib/lists.ts';
 import { findSpot } from './grid';
 import type { AreaWidget, Page, Placement, Rect } from './types';
 
 /** When a widget of an area shows. Empty for the rest of the time. */
-export type AreaTime = Pick<AreaWidget, 'program' | 'whenBusy'>;
+export type AreaTime = Pick<AreaWidget, 'program' | 'whenBusy' | 'swipe'>;
 
 /** The widget id of a contextual area. No widget folder can have it, because of the `@`. */
 export const AREA = '@contextual';
@@ -12,7 +12,8 @@ export const AREA = '@contextual';
 const SIZE = { w: 4, h: 2 };
 
 /** True for the widget that an area shows the rest of the time. */
-export const isUsual = (context: AreaWidget) => !context.program && !context.whenBusy;
+export const isUsual = (context: AreaWidget) =>
+	!context.program && !context.whenBusy && !context.swipe;
 
 export const isArea = (item: Placement) => item.widget === AREA;
 
@@ -37,8 +38,8 @@ export const newArea = (page: Page): Placement => ({
 /**
  * The widget that `area` shows while the programs `open` run, the last used one first. A widget
  * that shows while it has something to show comes before them, and `idle` tells if it has nothing.
- * Without a program of the area, it is the widget for the other times. A program whose widget is
- * not picked yet changes nothing. An empty area shows none.
+ * Without a program of the area, it is the widget for the other times, or else the first one to
+ * swipe to. A program whose widget is not picked yet changes nothing. An empty area shows none.
  */
 export function shownIn(
 	area: Placement,
@@ -52,14 +53,35 @@ export function shownIn(
 		const context = contexts.find(({ program }) => program?.file === file);
 		if (context) return context;
 	}
-	return contexts.find(isUsual);
+	return contexts.find(isUsual) ?? contexts.find((context) => context.swipe);
+}
+
+/** The place of a widget in the stack of its area, in the order of the page editor. */
+const rank = (context: AreaWidget) =>
+	context.program ? 0 : context.whenBusy ? 1 : context.swipe ? 3 : 2;
+
+/**
+ * The widgets that a swipe on `area` goes through, from top to bottom. It leaves out the ones that
+ * have nothing to show, as `idle` tells.
+ */
+export const stackOf = (area: Placement, idle: (id: string) => boolean): AreaWidget[] =>
+	(area.contexts ?? [])
+		.filter((context) => context.widget && !(context.whenBusy && idle(context.id)))
+		.sort((a, b) => rank(a) - rank(b));
+
+/**
+ * The widget `by` places below `id` in `stack`, or above it if `by` is negative. The stack is a
+ * loop, so the first widget comes after the last. A stack of one has no other widget.
+ */
+export function besideInStack(stack: AreaWidget[], id: string, by: number): AreaWidget | undefined {
+	const from = stack.findIndex((context) => context.id === id);
+	if (from < 0 || stack.length < 2) return undefined;
+	return stack[(from + by + stack.length) % stack.length];
 }
 
 const editArea = (page: Page, id: string, fn: (contexts: AreaWidget[]) => AreaWidget[]): Page => ({
 	...page,
-	items: page.items.map((item) =>
-		item.id === id ? { ...item, contexts: fn(item.contexts ?? []) } : item
-	)
+	items: updateIn(page.items, id, (item) => ({ ...item, contexts: fn(item.contexts ?? []) }))
 });
 
 /**
@@ -76,6 +98,18 @@ export const setAreaWidget = (page: Page, id: string, widget: string, time: Area
 		return contexts.map((context) => (same(context) ? areaWidget(widget, time) : context));
 	});
 
+/** Adds a widget at the bottom of the stack of area `id`. Only a swipe shows it. */
+export const addSwipeWidget = (page: Page, id: string, widget: string) =>
+	editArea(page, id, (contexts) => [...contexts, areaWidget(widget, { swipe: true })]);
+
+/** Puts `widget` in the place of `context`, a widget that only a swipe shows, in area `id`. */
+export const changeSwipeWidget = (page: Page, id: string, context: string, widget: string) =>
+	editArea(page, id, (contexts) =>
+		contexts.map((c) =>
+			c.id === context && c.widget !== widget ? areaWidget(widget, { swipe: true }) : c
+		)
+	);
+
 /** Removes widget `context` from area `id`, with its program. */
 export const removeFromArea = (page: Page, id: string, context: string) =>
 	editArea(page, id, (contexts) => contexts.filter((c) => c.id !== context));
@@ -86,19 +120,27 @@ export const setGivesSpace = (page: Page, id: string, givesSpace: boolean): Page
 });
 
 /**
- * Puts an area in the place of widget `id`, which then shows only while it has something to show.
- * A widget beside it gets the space at the other times. The widget keeps its placement id, and so
- * its settings and data.
+ * Puts an area in the place of widget `id`, which then shows at `time`. The widget keeps its
+ * placement id, and so its settings and data.
  */
-export const showWhenBusy = (page: Page, id: string): Page => ({
+const makeArea = (page: Page, id: string, time: AreaTime, more?: Partial<Placement>): Page => ({
 	...page,
-	items: page.items.map((item) => {
-		if (item.id !== id || isArea(item)) return item;
+	items: updateIn(page.items, id, (item) => {
+		if (isArea(item)) return item;
 		const { x, y, w, h } = item;
-		const contexts: AreaWidget[] = [{ ...item, whenBusy: true }];
-		return { id: newId(), widget: AREA, x, y, w, h, contexts, givesSpace: true };
+		return { id: newId(), widget: AREA, x, y, w, h, contexts: [{ ...item, ...time }], ...more };
 	})
 });
+
+/**
+ * Makes widget `id` show only while it has something to show. A widget beside it gets the space at
+ * the other times.
+ */
+export const showWhenBusy = (page: Page, id: string) =>
+	makeArea(page, id, { whenBusy: true }, { givesSpace: true });
+
+/** Makes the place of widget `id` an area, so that other widgets can go above or below it. */
+export const stackWidget = (page: Page, id: string) => makeArea(page, id, {});
 
 /**
  * The widgets on one side of `area` that can fill it: together they are as long as that side, and

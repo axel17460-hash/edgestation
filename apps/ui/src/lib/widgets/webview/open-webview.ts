@@ -118,7 +118,7 @@ const box = (el: HTMLElement, buttons: number): Bounds => {
  * outside the window. Faded out pages on screen are hidden.
  */
 const fits = (target: HTMLElement, b: Bounds) =>
-	!isMoving() &&
+	!isMoving(target) &&
 	target.checkVisibility({ visibilityProperty: true }) &&
 	b.width > 0 &&
 	b.height > 0 &&
