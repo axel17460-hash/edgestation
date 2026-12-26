@@ -48,6 +48,8 @@ export default {
 			const tile = h('button', 'tile', icon, h('span', 'label', menu.label));
 			tile.type = 'button';
 			tile.setAttribute('aria-label', menu.label);
+			// A touch does not leave the focus ring behind.
+			tile.addEventListener('pointerdown', (event) => event.preventDefault());
 			tile.addEventListener(
 				'click',
 				api.guard(() => press(menu, tile))
@@ -66,7 +68,7 @@ export default {
 			const result = await helper.press(menu.key);
 			if (result === 'ok') {
 				tile.classList.add('sent');
-				api.after(220, () => tile.classList.remove('sent'));
+				api.after(120, () => tile.classList.remove('sent'));
 				return;
 			}
 			say(SAY[result] ?? SAY.missing);

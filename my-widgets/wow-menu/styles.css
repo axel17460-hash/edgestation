@@ -42,8 +42,7 @@
 }
 
 .tile.sent {
-	background: var(--primary);
-	color: var(--primary-foreground);
+	background: color-mix(in oklab, var(--foreground) 20%, transparent);
 }
 
 .icon svg {
@@ -76,13 +75,11 @@
 	background: none;
 }
 
-.bare .tile:active img {
-	filter: brightness(1.35);
-}
-
+/* A tap only dips the picture: the widget does not know whether the menu is open. */
+.bare .tile:active img,
 .bare .tile.sent img {
-	outline: 4px solid var(--primary);
-	outline-offset: -4px;
+	filter: brightness(1.3);
+	transform: scale(0.92);
 }
 
 .bare .icon svg {
