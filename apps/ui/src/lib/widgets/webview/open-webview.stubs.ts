@@ -22,6 +22,9 @@ export const pageLoad = (id: number, done: boolean) =>
 /** Makes the host report that the page entered full scren (`true`) or left it. */
 export const fullscreen = (entered: boolean) =>
 	(host.mock.calls[0][1] as { onFullscreen: Channel<boolean> }).onFullscreen.onmessage(entered);
+/** Makes the host report that the user tapped a text field of the page. */
+export const tapTextField = () =>
+	(host.mock.calls[0][1] as { onTextField: Channel<null> }).onTextField.onmessage(null);
 /** Stands for `api.loading`. */
 export const loading = vi.fn((task: Promise<void>) => task);
 export const picture = new ArrayBuffer(8);

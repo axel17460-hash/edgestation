@@ -1,0 +1,80 @@
+name: Fork release
+
+# Publishes each change of main to the PCs that run this fork. It builds the Windows installer,
+# signs it for the updater and makes a GitHub release. The app looks at the latest release every 15
+# minutes and installs it on its own (UpdatePrompt.svelte).
+#
+# The repository secret TAURI_SIGNING_PRIVATE_KEY holds the private half of plugins.updater.pubkey
+# in tauri.conf.json. The key has no password.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/ui/**'
+      - 'packages/sdk/**'
+      - 'widgets/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/fork-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Releases come out one by one, in order. A newer push replaces one that still waits.
+concurrency:
+  group: fork-release
+
+jobs:
+  windows:
+    name: Windows release
+    if: github.repository != 'chainlist/edgestation' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      # No dependency cache, so that files from other workflows cannot get into the installer.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      # The version of EdgeStation that the fork is based on, with the run number in the last part:
+      # 0.13.0 gives 0.13.12 and 0.13.1 gives 0.13.1012. So each build is newer than the one before.
+      - name: Choose the version
+        run: |
+          version=$(jq -r --argjson run "$GITHUB_RUN_NUMBER" \
+            '.version | split(".") | "\(.[0]).\(.[1]).\((.[2] | tonumber) * 1000 + $run)"' \
+            apps/desktop/tauri.conf.json | tr -d '\r')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          jq -n --arg version "$version" '{ version: $version }' > apps/desktop/tauri.version.conf.json
+      - run: pnpm tauri build --bundles nsis --config tauri.updater.conf.json --config tauri.version.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      # The app installs a release with nobody watching, so one that does not open must not go out.
+      - name: The app opens
+        run: python scripts/update-test/opens.py apps/desktop/target/release/edgestation.exe
+        timeout-minutes: 5
+      # A release signed with another key would never install, and the app would not say why.
+      - name: The signature fits the key in the app
+        run: python scripts/update-test/same_key.py apps/desktop/tauri.conf.json apps/desktop/target/release/bundle/nsis/*-setup.exe.sig
+      - name: Publish
+        working-directory: apps/desktop/target/release/bundle/nsis
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          setup=$(echo *-setup.exe)
+          tag="v$VERSION"
+          jq -n --arg version "$VERSION" --arg signature "$(cat "$setup.sig")" \
+            --arg url "https://github.com/$GH_REPO/releases/download/$tag/$setup" \
+            '{ version: $version, platforms: { "windows-x86_64": { url: $url, signature: $signature } } }' \
+            > latest.json
+          cat latest.json
+          # A draft first, so the app never finds a release without its files.
+          gh release create "$tag" "$setup" "$setup.sig" latest.json --draft --latest \
+            --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
+          gh release edit "$tag" --draft=false --latest

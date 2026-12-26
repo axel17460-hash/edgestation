@@ -90,6 +90,10 @@ export const pageDirection = persisted<PageDirection>('pageDirection', 'horizont
 export const pageTransition = persisted<PageTransition>('pageTransition', 'slide');
 export const display = persisted<DisplaySettings>('display', { monitor: null });
 export const freezeOnFullscreen = persisted<boolean>('freezeOnFullscreen', true);
+/** Installs a newer release at a quiet moment. When off, the Edge asks first. */
+export const installUpdates = persisted<boolean>('installUpdates', true);
+/** The release that the app last tried to install on its own. It never tries the same one twice. */
+export const updateTried = persisted<string | null>('updateTried', null);
 export const returnMouseAfterTouch = persisted<boolean>('returnMouseAfterTouch', true);
 export const profiles = persisted<Profile[]>('profiles', []);
 

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { AREA } from '#lib/layout/areas.ts';
 import { onWidgetsChanged } from '#lib/tauri/events.ts';
 import type { InstalledWidget } from './types';
 
@@ -29,7 +30,8 @@ export const installed = {
 	}
 };
 
-export const widgetName = (id: string) => list.find((widget) => widget.id === id)?.name ?? id;
+export const widgetName = (id: string) =>
+	id === AREA ? 'Contextual area' : (list.find((widget) => widget.id === id)?.name ?? id);
 
 void rescanWidgets();
 onWidgetsChanged(() => void rescanWidgets());

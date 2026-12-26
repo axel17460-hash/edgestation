@@ -64,9 +64,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDdBRUJEMEE5Q0JGMDk1QjgKUldTNGxmRExxZERyZW4wRmZqc2ZPdHB5cHVKR2VUQ2F0bjhDU3pyNUdNYWI0UFhTNTRpaVplc2kK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJENUQ0OTJFRTQ5MERENUYKUldSZjNaRGtMa2xkTGVxbEtOeFhwcmE1OHozRzFueWZZWW94dS9oRzlZcHBiWnJzUHVocFZFMmsK",
       "endpoints": [
-        "https://github.com/chainlist/edgestation/releases/latest/download/latest.json"
+        "https://github.com/axel17460-hash/edgestation/releases/latest/download/latest.json"
       ]
     }
   }

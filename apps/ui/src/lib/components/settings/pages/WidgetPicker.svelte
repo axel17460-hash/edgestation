@@ -22,6 +22,7 @@
 		description,
 		verb,
 		surface = 'card',
+		idle = false,
 		sizes = false,
 		onpick,
 		children
@@ -29,6 +30,8 @@
 		open?: boolean;
 		/** Lists only the widgets that can show there. Closed Ambient needs `ambient` in the manifest. */
 		surface?: WidgetSurface;
+		/** Lists only the widgets that tell when they have something to show. */
+		idle?: boolean;
 		/** The look of the button that opens the sheet. `children` is the content of the button. */
 		variant?: ButtonVariant;
 		title: string;
@@ -51,7 +54,9 @@
 
 	const widgets = $derived(
 		filterInstalled(
-			installed.current.filter((widget) => !widget.error && showsOn(widget, surface)),
+			installed.current.filter(
+				(widget) => !widget.error && showsOn(widget, surface) && (!idle || widget.idle)
+			),
 			query
 		)
 	);

@@ -1,16 +1,20 @@
 <script lang="ts">
+	import AppWindow from '@lucide/svelte/icons/app-window';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { page as route } from '$app/state';
 	import PageHeader from '#lib/components/settings/PageHeader.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { isArea, newArea } from '#lib/layout/areas.ts';
 	import { placementsOf } from '#lib/layout/pages.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import { installed } from '#lib/widgets/installed.svelte.ts';
 	import { hasSettings } from '#lib/widgets/settings.ts';
 	import AddWidget from './AddWidget.svelte';
 	import ClosedWidget from './ClosedWidget.svelte';
+	import ContextualArea from './ContextualArea.svelte';
 	import GridEditor from './GridEditor.svelte';
 	import PageForm from './PageForm.svelte';
+	import PagePrograms from './PagePrograms.svelte';
 	import WidgetSettings, { commitSettings } from './WidgetSettings.svelte';
 
 	/** The editor of page `id` in the page set of the context. */
@@ -35,9 +39,16 @@
 		return hasSettings(widget, item?.settings) ? item : undefined;
 	});
 
+	const areas = $derived(page?.items.filter(isArea) ?? []);
+
 	/** A click on a widget opens its settings, or closes them if they are already open. */
 	function toggle(id: string) {
 		commitSettings();
+		// The settings of an area are below the grid.
+		if (areas.some((area) => area.id === id)) {
+			document.getElementById(`area-${id}`)?.scrollIntoView({ block: 'center' });
+			return;
+		}
 		selectedId = editing?.id === id ? undefined : id;
 	}
 
@@ -50,7 +61,18 @@
 {#if page}
 	<PageHeader title={page.name} back={set.href}>
 		{#snippet heading()}<PageForm {page} />{/snippet}
-		{#snippet actions()}<AddWidget {page} />{/snippet}
+		{#snippet actions()}
+			{#if !set.closed}
+				<Button
+					variant="outline"
+					title="A part of the page that changes with the program you use"
+					onclick={() => set.editWaiting(page.id, (items) => [...items, newArea(page)])}
+				>
+					<AppWindow />Add contextual area
+				</Button>
+			{/if}
+			<AddWidget {page} />
+		{/snippet}
 	</PageHeader>
 	<!-- Ambient shows closed above open, as on the page list and on the screen. -->
 	{#if set.closed}
@@ -69,6 +91,21 @@
 		</p>
 		<WidgetSettings {page} item={editing} onclose={close} />
 	</div>
+	{#if !set.closed}
+		<div class="mt-8 grid gap-8">
+			{#each areas as area, i (area.id)}
+				<div id="area-{area.id}">
+					<ContextualArea
+						{page}
+						{area}
+						title={areas.length > 1 ? `Contextual area ${i + 1}` : 'Contextual area'}
+						onsettings={toggle}
+					/>
+				</div>
+			{/each}
+			<PagePrograms {page} />
+		</div>
+	{/if}
 {:else}
 	<PageHeader title="Page not found">
 		{#snippet actions()}

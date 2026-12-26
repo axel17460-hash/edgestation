@@ -136,6 +136,7 @@ The API is intentionally small for now; it will grow.
 | `scrollbars(el)`             | Gives the scrolling element `el` the app's overlay scrollbars instead of the native ones (see below). Returns a function that removes them.                                |
 | `guard(fn)`                  | Wraps an event handler so an error in it shows the widget's error card.                                                                                                    |
 | `loading(task)`              | Shows that the widget is loading until the promise `task` settles: dots for the first load, a bar along the top of the card after that (see below). Returns `task`.        |
+| `idle(value)`                | Tells if the widget has nothing to show now, so that a contextual area can hide it. Needs `"idle": true` in the manifest to be offered.                                    |
 | `onDispose(fn)`              | Runs `fn` when the widget unmounts.                                                                                                                                        |
 
 ### `api.system()`

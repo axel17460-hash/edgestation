@@ -38,12 +38,13 @@ export const visibleSettings = (schema: WidgetSetting[], values: WidgetSettingVa
 
 /**
  * Tells if a placement of `widget` has something to set. This is a profile for webview widgets,
- * or a setting that shows for its `saved` values. The page editor opens no settings for others.
+ * what happens while an `idle` widget has nothing to show, or a setting that shows for its `saved` values. The page editor opens no settings for others.
  */
 export const hasSettings = (
-	widget: Pick<WidgetManifest, 'settings' | 'permissions'> | undefined,
+	widget: Pick<WidgetManifest, 'settings' | 'permissions' | 'idle'> | undefined,
 	saved?: WidgetSettingValues
 ) =>
 	!!widget &&
-	(usesWebview(widget) ||
+	(!!widget.idle ||
+		usesWebview(widget) ||
 		visibleSettings(widget.settings ?? [], resolveSettings(widget.settings, saved)).length > 0);

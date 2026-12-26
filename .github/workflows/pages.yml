@@ -33,8 +33,9 @@ jobs:
     # has the same push event and commit message, so it says so with after-release. When build does
     # not run, deploy does not run either.
     if: >-
-      inputs.after-release ||
-      (!startsWith(github.event.head_commit.message, 'chore(main): release ') &&
+      inputs.after-release || github.event_name == 'workflow_dispatch' ||
+      (github.repository == 'chainlist/edgestation' &&
+      !startsWith(github.event.head_commit.message, 'chore(main): release ') &&
       !contains(github.event.head_commit.message, 'release-please--branches--'))
     runs-on: ubuntu-latest
     steps:

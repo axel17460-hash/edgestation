@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isArea } from '#lib/layout/areas.ts';
 	import { gridPitch, trackCellDrag } from '#lib/layout/drag.ts';
 	import { dragRect, isFree, swapRects, type DragMode } from '#lib/layout/grid.ts';
 	import { movePlacements, removePlacement } from '#lib/layout/pages.ts';
@@ -32,6 +33,7 @@
 	const isWaiting = (item: Placement) => !page.items.some((saved) => saved.id === item.id);
 
 	const configurable = (item: Placement) =>
+		isArea(item) ||
 		hasSettings(
 			installed.current.find((w) => w.id === item.widget),
 			item.settings

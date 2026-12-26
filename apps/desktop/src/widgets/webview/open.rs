@@ -7,7 +7,9 @@ use tauri::{
     LogicalPosition, Manager, Rect, Runtime, Url, Webview, WebviewBuilder, WebviewUrl, Window,
 };
 
-use super::native::{self, keep_fullscreen, present_as, report_loads, report_sources, shape};
+use super::native::{
+    self, keep_fullscreen, present_as, report_loads, report_sources, report_text_fields, shape,
+};
 use super::profiles::profile_dir;
 use super::shape::Bounds;
 use super::user_agent::UserAgent;
@@ -29,7 +31,8 @@ pub struct PageLoad {
 /// replaces the user agent of the browser and its client hints for each page. `profile` is the
 /// id of the profile for the view, or `None` for the Default profile. The address of each page
 /// in the view goes to `on_navigate`, each page load goes to `on_load`, and each full screen
-/// change goes to `on_fullscreen`. The command is async because a sync command that creates a
+/// change goes to `on_fullscreen`. Each tap on a text field of the page goes to `on_text_field`.
+/// The command is async because a sync command that creates a
 /// web view deadlocks on Windows.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
@@ -42,6 +45,7 @@ pub async fn webview_open<R: Runtime>(
     on_navigate: Channel<String>,
     on_load: Channel<PageLoad>,
     on_fullscreen: Channel<bool>,
+    on_text_field: Channel<()>,
 ) -> Result<String, String> {
     let url = web_page(&url)?;
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -76,8 +80,17 @@ pub async fn webview_open<R: Runtime>(
     native::added(&webview, Rect { position: outside.into(), size: rect.size })
         .map_err(|e| e.to_string())?;
     // The widget never gets the label of a view that failed to set up, so close the view here.
-    let set =
-        set_up(&webview, window, &bounds, user_agent, on_navigate, on_load, on_fullscreen, url);
+    let set = set_up(
+        &webview,
+        window,
+        &bounds,
+        user_agent,
+        on_navigate,
+        on_load,
+        on_fullscreen,
+        on_text_field,
+        url,
+    );
     if let Err(e) = set.await {
         let _ = webview.close();
         return Err(e);
@@ -86,8 +99,8 @@ pub async fn webview_open<R: Runtime>(
 }
 
 /// Completes the setup of `webview` for `bounds`. It sends the pages of the view to
-/// `on_navigate`, its loads to `on_load` and its full screen changes to `on_fullscreen`. It
-/// applies `user_agent` if it is set, then loads `url`.
+/// `on_navigate`, its loads to `on_load`, its full screen changes to `on_fullscreen` and the taps
+/// on its text fields to `on_text_field`. It applies `user_agent` if it is set, then loads `url`.
 #[allow(clippy::too_many_arguments)]
 async fn set_up<R: Runtime>(
     webview: &Webview<R>,
@@ -97,12 +110,14 @@ async fn set_up<R: Runtime>(
     on_navigate: Channel<String>,
     on_load: Channel<PageLoad>,
     on_fullscreen: Channel<bool>,
+    on_text_field: Channel<()>,
     url: Url,
 ) -> Result<(), String> {
     shape(webview, bounds).map_err(|e| e.to_string())?;
     keep_fullscreen(webview, window, on_fullscreen).map_err(|e| e.to_string())?;
     report_sources(webview, on_navigate).map_err(|e| e.to_string())?;
     report_loads(webview, on_load).map_err(|e| e.to_string())?;
+    report_text_fields(webview, on_text_field).await?;
     if let Some(user_agent) = user_agent {
         present_as(webview, &user_agent).await?;
     }

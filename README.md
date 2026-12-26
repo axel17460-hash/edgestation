@@ -38,6 +38,7 @@ In the app, the display it runs on is called **the Edge**: a Corsair Xeneon Edge
 - **Make it yours.** Dark or light, an accent color, the corner radius, a background image or video (fit, position and zoom), a transparent background that shows your desktop wallpaper on Windows, and frosted glass cards. Widgets follow the theme too.
 - **Any display.** The first secondary display, or the one you pick. Any size, shape or orientation, with or without touch.
 - **Touch, mouse or keys.** Swipe between pages with two fingers, scroll over the page dots, or use shortcuts from any app: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Page Up</kbd> / <kbd>Page Down</kbd> turns pages, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>G</kbd> goes to a page by name.
+- **Pages that follow your programs.** Pick a game or an app in a page's settings, and the Edge turns to that page when it opens, then back when it closes. Or have it ask first, with a card to tap. A contextual area changes only a part of a page: game shortcuts while you play, your music the rest of the time. It can also show a widget only while it has something to show, such as a voice call, and give the space to the widget beside it after that.
 - **A widget marketplace.** Turn it on in Settings → Widgets → Marketplace to install widgets from other people. Their updates wait under Installed until you install them.
 
 <details>
@@ -81,7 +82,7 @@ A dashboard runs all day, so EdgeStation keeps its footprint small.
 
 **Linux.** EdgeStation runs on X11 desktops, and Wayland sessions run it on XWayland. It draws its windows with WebKitGTK 4.1. The mixer works with PulseAudio, or PipeWire with pipewire-pulse. The Media widget reads players through MPRIS, and the Wi-Fi name comes from NetworkManager. The tray icon needs an app indicator host. On a desktop without one, start EdgeStation again to open Settings. The AppImage needs libfuse2, which recent distributions no longer install by default (on Ubuntu 24.04, `libfuse2t64`).
 
-GPU load and temperature need an NVIDIA GPU and its driver; everything else works without one. Each time EdgeStation opens, it looks for a newer release and asks on the Edge before it installs it, from the same kind of package you installed: the `.msi`, the `-setup.exe`, the `.deb`, the `.rpm` or the AppImage. The `.deb` and the `.rpm` ask for your password to install an update. **Settings → General → Check for updates** looks for a new release at once.
+GPU load and temperature need an NVIDIA GPU and its driver; everything else works without one. Each time EdgeStation opens, and every 15 minutes after that, it looks for a newer release. It installs it at a quiet moment, or asks on the Edge first if you turn off **Settings → General → Install updates on their own**. The update comes from the same kind of package you installed: the `.msi`, the `-setup.exe`, the `.deb`, the `.rpm` or the AppImage. The `.deb` and the `.rpm` ask for your password to install an update. **Settings → General → Check for updates** looks for a new release at once.
 
 ## Write your own widget
 

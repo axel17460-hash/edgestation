@@ -1,0 +1,41 @@
+name: Typing test
+
+# Checks on a Windows desktop that typed keys reach a page in a web view of the Edge, and that the
+# game keeps them otherwise (scripts/typing-test/run.py). No unit test can see where Windows sends
+# the keys.
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/src/focus/**'
+      - 'apps/desktop/src/widgets/webview/**'
+      - 'apps/ui/src/lib/tauri/focus.ts'
+      - 'scripts/typing-test/**'
+      - '.github/workflows/typing-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run in progress.
+concurrency:
+  group: typing-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Typing on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --debug --no-bundle
+      - run: python scripts/typing-test/run.py apps/desktop/target/debug/edgestation.exe
+        timeout-minutes: 5

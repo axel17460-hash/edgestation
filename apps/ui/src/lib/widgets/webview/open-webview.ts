@@ -1,5 +1,5 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
-import { lendFocusToView } from '#lib/tauri/focus.ts';
+import { lendFocusToView, toggleFocusOfView } from '#lib/tauri/focus.ts';
 import type { Cleanup, WebviewOptions } from '../types';
 import { createHomeButton, createKeyboardButton } from './corner-buttons';
 import { buttonHole, type Hole } from './holes';
@@ -144,9 +144,14 @@ export function openWebview(
 	let label: string | undefined;
 	let closed = false;
 
-	// The Edge does not take the keyboard on a touch, and the page cannot tell when a text field
-	// in the view gets a touch. So the keyboard button gives the keyboard to the view.
-	const keyboard = createKeyboardButton(target, () => label && lendFocusToView(label));
+	// The Edge does not take the keyboard on a touch. The host tells when the user taps a text field
+	// in the view, and then the view gets the keyboard. The host cannot see all fields, for example
+	// in a frame of the page. For these, the keyboard button gives the keyboard to the view. A
+	// second press gives it back to the app in front.
+	const onTextField = new Channel<null>(() => {
+		if (label && !closed) lendFocusToView(label);
+	});
+	const keyboard = createKeyboardButton(target, () => label && toggleFocusOfView(label));
 	keyboard.show(true);
 
 	/** The bounds where it shows, as JSON. `null` while it hides, `undefined` before the first. */
@@ -193,7 +198,8 @@ export function openWebview(
 			profile: profile ?? null,
 			onNavigate,
 			onLoad,
-			onFullscreen
+			onFullscreen,
+			onTextField
 		}).then((value) => void (label = value), fail);
 	};
 	// Send one host call at a time, so that a hide cannot overtake the show before it. Skip the

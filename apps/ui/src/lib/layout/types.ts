@@ -16,6 +16,28 @@ export interface Placement extends Rect {
 	settings?: Record<string, string>;
 	/** The id of the browser profile for its `api.webview` views. Not set for Default. */
 	profile?: string;
+	/** Only for a contextual area (see `areas.ts`): the widgets that take turns in it. */
+	contexts?: AreaWidget[];
+	/** Only for a contextual area: a widget beside it fills its cells while it has none to show. */
+	givesSpace?: boolean;
+}
+
+/** A widget in a contextual area. It fills the area, so its rect is not used. */
+export interface AreaWidget extends Placement {
+	/** It shows while this program runs. Not set for the widget that shows the rest of the time. */
+	program?: Pick<PageProgram, 'file' | 'name'>;
+	/** True if it shows while it has something to show, as it tells with `api.idle`. */
+	whenBusy?: true;
+}
+
+/** A program that turns the Edge to a page when it opens. */
+export interface PageProgram {
+	/** The file name of its executable, in lower case, for example `wow.exe`. */
+	file: string;
+	/** The name that people know it by. */
+	name: string;
+	/** True to ask on the Edge before the page turns. */
+	ask?: boolean;
 }
 
 /** One swipeable page of the Edge display, or of Ambient. */
@@ -30,6 +52,8 @@ export interface Page {
 	 * rect is not used. Without it, closed Ambient is empty.
 	 */
 	closed?: Placement;
+	/** Edge pages only. The programs that open this page. A program is on one page at most. */
+	programs?: PageProgram[];
 }
 
 export type GridSize = Pick<Page, 'cols' | 'rows'>;

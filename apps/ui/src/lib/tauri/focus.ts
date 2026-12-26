@@ -1,6 +1,4 @@
 import { invoke } from '@tauri-apps/api/core';
-import { getCurrentWindow } from '@tauri-apps/api/window';
-import { cleanupOf } from './events';
 
 /**
  * Gives the keyboard focus to the page of this window (see apps/desktop/src/focus.rs). Windows
@@ -9,7 +7,8 @@ import { cleanupOf } from './events';
  */
 export const borrowFocus = () => invoke<boolean>('focus_borrow');
 
-export const returnFocus = () => invoke('focus_return');
+/** Gives the focus back. Resolves to false if the Edge did not have it, and then it stays. */
+export const returnFocus = () => invoke<boolean>('focus_return');
 
 const UNTYPED = new Set([
 	'button',
@@ -30,26 +29,47 @@ export function isTextField(target: EventTarget | null): boolean {
 	return el?.tagName === 'INPUT' && !UNTYPED.has(el.type ?? 'text');
 }
 
-/** Marks the keyboard button of a web view. A touch on it does not give the focus back. */
+/** Marks the keyboard button of a web view. Its press decides where the focus goes. */
 export const KEYBOARD_BUTTON = 'data-keyboard-button';
 
 const isKeyboardButton = (target: EventTarget) =>
 	(target as Partial<Element>).hasAttribute?.(KEYBOARD_BUTTON) === true;
 
-/** True when a text field or a web view took the focus from another app, and the Edge has it. */
+/**
+ * True after a text field or a web view took the focus from another app. The user can go to an app
+ * since then. Only the host can tell (see `focus_return`).
+ */
 let lent = false;
+/** The web view that borrowed the focus last. `undefined` if it was a text field. */
+let holder: string | undefined;
 
-const borrow = (view?: string) =>
-	invoke<boolean>('focus_borrow', { view }).then((took) => {
+const borrow = (view?: string) => {
+	holder = view;
+	return invoke<boolean>('focus_borrow', { view }).then((took) => {
 		if (took) lent = true;
 	}, console.error);
+};
+
+const giveBack = () => {
+	lent = false;
+	return returnFocus().catch((error: unknown) => {
+		console.error(error);
+		return false;
+	});
+};
 
 /**
- * Gives the keyboard to web view `view`, a label from `webview_open`. The web view keeps it untill
+ * Gives the keyboard to web view `view`, a label from `webview_open`. The web view keeps it until
  * the user touches something else on the Edge.
  */
 export function lendFocusToView(view: string) {
 	void borrow(view);
+}
+
+/** Gives the keyboard to web view `view`, or gives it back if this view has it. */
+export async function toggleFocusOfView(view: string) {
+	if (lent && holder === view && (await giveBack())) return;
+	await borrow(view);
 }
 
 /**
@@ -64,22 +84,11 @@ export function lendFocusToTextFields(): () => void {
 		const path = event.composedPath();
 		// Always ask the host. The page cannot tell where the keyboard is (see focus.rs).
 		if (isTextField(path[0])) void borrow();
-		else if (lent && !path.some(isKeyboardButton)) {
-			lent = false;
-			returnFocus().catch(console.error);
-		}
+		else if (lent && !path.some(isKeyboardButton)) void giveBack();
 	};
-	// If the user goes to another app, there is nothing to give back. Use the focus event of the
-	// window, becuase the blur event of the page also fires when the host moves the focus.
-	const stopListening = cleanupOf(
-		getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-			if (!focused) lent = false;
-		})
-	);
 	document.addEventListener('pointerdown', touched, true);
 	return () => {
 		document.removeEventListener('pointerdown', touched, true);
-		stopListening();
 		lent = false;
 	};
 }

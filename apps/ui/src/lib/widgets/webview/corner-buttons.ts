@@ -85,8 +85,9 @@ export const createHomeButton = (target: HTMLElement, press: () => void): Corner
 	createCornerButton(target, 1, 'Back to the start page', HOUSE, press);
 
 /**
- * A keyboard button for the view over `target`. It calls `press` on a press. A touch on it does
- * not give the keybord back to the app in front, but a touch on the rest of the Edge does.
+ * A keyboard button for the view over `target`. It calls `press` on a press. A touch on the rest
+ * of the Edge gives the keyboard back to the app in front. A touch on this button leaves that to
+ * `press`.
  */
 export function createKeyboardButton(target: HTMLElement, press: () => void): CornerButton {
 	const button = createCornerButton(target, 0, 'Type in this page', KEYBOARD, press);

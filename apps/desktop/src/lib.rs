@@ -15,9 +15,11 @@ mod focus;
 mod fullscreen;
 mod http;
 mod identify;
+mod idle;
 mod links;
 mod media;
 mod monitors;
+mod open_programs;
 mod os;
 mod process;
 mod system;
@@ -54,6 +56,7 @@ pub fn run() {
             if let tauri::WindowEvent::Destroyed = event {
                 media::leave(window.label());
                 fullscreen::leave(window.app_handle(), window.label());
+                open_programs::leave(window.app_handle(), window.label());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -82,6 +85,7 @@ pub fn run() {
             backdrop::glass_backdrop_stop,
             backdrop::glass_backdrop_interval,
             fullscreen::fullscreen_watch,
+            idle::idle_mark,
             identify::identify_prepare,
             identify::identify_screens,
             identify::identify_release,
@@ -93,6 +97,10 @@ pub fn run() {
             media::media_seek,
             media::media_watch,
             monitors::monitor_names,
+            open_programs::open_programs_list,
+            open_programs::open_programs_running,
+            open_programs::open_programs_watch,
+            open_programs::open_programs_windows,
             system::system_info,
             system::system_top_programs,
             widgets::installed::widgets_list,

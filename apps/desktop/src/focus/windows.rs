@@ -24,12 +24,15 @@ pub fn remember<R: Runtime>(own: &Window<R>) -> tauri::Result<bool> {
 }
 
 /// Windows lets this app give the focus away only while the app has it. The app keeps the
-/// focus until this call.
-pub fn give_back<R: Runtime>(_own: Option<Window<R>>) {
+/// focus until this call. Returns true if `own` had it.
+pub fn give_back<R: Runtime>(own: Option<Window<R>>) -> bool {
     let window = HWND(LENDER.swap(0, Ordering::Relaxed) as *mut c_void);
-    if !window.is_invalid() {
+    let front = unsafe { GetForegroundWindow() };
+    let had = own.and_then(|own| own.hwnd().ok()).is_some_and(|own| own == front);
+    if had && !window.is_invalid() {
         let _ = unsafe { SetForegroundWindow(window) };
     }
+    had
 }
 
 /// A touch on the Edge lets this app come in front, but the Edge window does not use that right.
