@@ -80,7 +80,8 @@ fn owner(window: HWND) -> u32 {
     process
 }
 
-/// The processes of the windows that the taskbar shows, without the ones of this app.
+/// The processes of the windows that the taskbar shows, without the ones of this app. Windows
+/// lists its windows from front to back, so the last used one comes first.
 pub fn window_owners() -> Vec<u32> {
     let mut owners: Vec<u32> = Vec::new();
     unsafe {

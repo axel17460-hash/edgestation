@@ -49,6 +49,25 @@ export class Follower {
 		this.#host = host;
 	}
 
+	/**
+	 * The programs that are open when the Edge starts, the last used one first. Only the first one
+	 * with a page turns the page. The others count as open, so they do not turn it later.
+	 */
+	start(programs: Running[]) {
+		const linked = programs.filter(({ file }) => linkOf(this.#host.pages(), file));
+		const first = linked.find(({ file }) => !this.#open.some((open) => open.file === file));
+		for (const { pid, file } of linked) {
+			if (file === first?.file) continue;
+			const known = this.#open.find((open) => open.file === file);
+			if (known) known.pids.add(pid);
+			else {
+				const { page } = linkOf(this.#host.pages(), file)!;
+				this.#open.push({ file, pids: new Set([pid]), page: page.id });
+			}
+		}
+		for (const program of linked) if (program.file === first?.file) this.front(program);
+	}
+
 	/** A window of `program` came to the front. */
 	front({ pid, file }: Running) {
 		const known = this.#open.find((program) => program.file === file);

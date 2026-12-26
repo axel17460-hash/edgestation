@@ -9,6 +9,20 @@ export class Recent {
 		this.#onchange = onchange;
 	}
 
+	/**
+	 * Adds the programs that were open before the first `front`, the last used one first. The
+	 * programs that are known already stay before them.
+	 */
+	add(programs: Running[]) {
+		const all = [...this.#programs];
+		for (const { pid, file } of programs) {
+			const known = all.find((program) => program.file === file);
+			if (known) known.pids.add(pid);
+			else all.push({ file, pids: new Set([pid]) });
+		}
+		if (all.length > this.#programs.length) this.#set(all);
+	}
+
 	/** A window of `program` came to the front. */
 	front({ pid, file }: Running) {
 		const program = this.#programs.find((program) => program.file === file);
