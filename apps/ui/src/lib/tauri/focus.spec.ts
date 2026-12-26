@@ -11,18 +11,10 @@ import {
 
 /** True if the mock `focus_borrow` takes the focus from another window. */
 let takes = true;
+/** True if the Edge has the focus when the mock `focus_return` gives it back. */
+let has = true;
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 const host = vi.mocked(invoke);
-
-let focusChanged: (focused: boolean) => void;
-vi.mock('@tauri-apps/api/window', () => ({
-	getCurrentWindow: () => ({
-		onFocusChanged: async (listener: (event: { payload: boolean }) => void) => {
-			focusChanged = (payload) => listener({ payload });
-			return () => {};
-		}
-	})
-}));
 
 const element = (fields: Record<string, unknown>) => fields as unknown as EventTarget;
 const textField = element({ tagName: 'INPUT', type: 'text' });
@@ -40,7 +32,8 @@ let stop: () => void;
 
 beforeEach(() => {
 	takes = true;
-	host.mockImplementation(async (command) => (command === 'focus_borrow' ? takes : undefined));
+	has = true;
+	host.mockImplementation(async (command) => (command === 'focus_borrow' ? takes : has));
 	vi.stubGlobal('document', {
 		addEventListener: (_: string, listener: (event: object) => void) =>
 			(touch = (target) => listener({ target: widget, composedPath: () => [target, widget] })),
@@ -94,14 +87,6 @@ it("gives nothing back when it took nothing: the Edge had the focus (Go to page'
 	expect(sent()).toEqual(['focus_borrow']);
 });
 
-it('gives nothing back once the user went to another app', async () => {
-	touch(textField);
-	await flush();
-	focusChanged(false);
-	touch(button);
-	expect(sent()).toEqual(['focus_borrow']);
-});
-
 it('gives a web view the keyboard', () => {
 	lendFocusToView('view-1');
 	expect(host).toHaveBeenCalledExactlyOnceWith('focus_borrow', { view: 'view-1' });
@@ -129,17 +114,16 @@ it('moves it from a web view to a touched text field', async () => {
 });
 
 it('gives it back on a second press of the keyboard button', async () => {
-	toggleFocusOfView('view-1');
-	await flush();
+	await toggleFocusOfView('view-1');
 	touch(keyboardButton);
-	toggleFocusOfView('view-1');
+	await toggleFocusOfView('view-1');
 	expect(sent()).toEqual(['focus_borrow', 'focus_return']);
 });
 
 it('moves it to the view whose keyboard button is pressed', async () => {
 	lendFocusToView('view-1');
 	await flush();
-	toggleFocusOfView('view-2');
+	await toggleFocusOfView('view-2');
 	expect(host.mock.calls).toEqual([
 		['focus_borrow', { view: 'view-1' }],
 		['focus_borrow', { view: 'view-2' }]
@@ -149,7 +133,7 @@ it('moves it to the view whose keyboard button is pressed', async () => {
 it('gives the view the keyboard again after the user went to another app', async () => {
 	lendFocusToView('view-1');
 	await flush();
-	focusChanged(false);
-	toggleFocusOfView('view-1');
-	expect(sent()).toEqual(['focus_borrow', 'focus_borrow']);
+	has = false;
+	await toggleFocusOfView('view-1');
+	expect(sent()).toEqual(['focus_borrow', 'focus_return', 'focus_borrow']);
 });

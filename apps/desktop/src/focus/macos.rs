@@ -9,10 +9,11 @@ pub fn remember<R: Runtime>(own: &Window<R>) -> tauri::Result<bool> {
     Ok(false)
 }
 
-pub fn give_back<R: Runtime>(own: Option<Window<R>>) {
-    if let Some(own) = own {
-        let _ = own.set_focusable(false);
-    }
+pub fn give_back<R: Runtime>(own: Option<Window<R>>) -> bool {
+    let Some(own) = own else { return false };
+    let had = own.is_focused().unwrap_or(false);
+    let _ = own.set_focusable(false);
+    had
 }
 
 /// Only the Windows side needs this.

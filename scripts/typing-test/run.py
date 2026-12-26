@@ -256,6 +256,8 @@ def main():
         check("a touch on the text field takes it", [play, (touch, field)], "cd", "page")
         check("a second touch on the text field keeps it", [(touch, field)], "ef", "page")
         check("a click in the game gives it back", [play], "g", "game")
+        check("a touch on the Edge beside the view gives it back",
+              [(touch, field), (touch, (8, 200))], "s", "game")
         check("a second round works too", [(touch, field)], "hi", "page")
         check("the keyboard button gives it back", [(touch, button)], "j", "game")
         check("a mouse click on the text field takes it", [play, (click, field)], "kl", "page")

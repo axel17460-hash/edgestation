@@ -31,10 +31,12 @@ pub fn focus_borrow<R: Runtime>(webview: Webview<R>, view: Option<String>) -> ta
 }
 
 /// Gives the focus back to the window that had it before `focus_borrow`. The Edge window then
-/// takes no focus again.
+/// takes no focus again. If the user already went to an other app, the focus stays there.
+/// Returns true if the Edge window had the focus. Only the system can tell this. The focus events
+/// of the window also come when the focus moves between the page and a web view.
 #[tauri::command]
-pub fn focus_return<R: Runtime>(app: AppHandle<R>) {
-    native::give_back(app.get_window(EDGE));
+pub fn focus_return<R: Runtime>(app: AppHandle<R>) -> bool {
+    native::give_back(app.get_window(EDGE))
 }
 
 /// Lets the next app that opens a window come in front, such as the browser of a link. Call it

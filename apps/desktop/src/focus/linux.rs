@@ -27,11 +27,14 @@ pub fn remember<R: Runtime>(own: &Window<R>) -> tauri::Result<bool> {
 
 /// Asks the window manager to give the focus to the lender. Source 2 says that the request
 /// comes from a pager, as from a click on the taskbar, so the window manager does not refuse
-/// it.
-pub fn give_back<R: Runtime>(own: Option<Window<R>>) {
+/// it. Returns true if a window of this app had the focus.
+pub fn give_back<R: Runtime>(own: Option<Window<R>>) -> bool {
     let window = LENDER.swap(0, Ordering::Relaxed);
+    let x11 = kept();
+    let had = x11.is_some_and(|x11| x11.active().is_some_and(|window| x11.is_own(window)));
     if window != 0
-        && let Some(x11) = kept()
+        && had
+        && let Some(x11) = x11
     {
         let data = [2, x11rb::CURRENT_TIME, 0, 0, 0];
         let event = ClientMessageEvent::new(32, window, x11.atoms._NET_ACTIVE_WINDOW, data);
@@ -42,6 +45,7 @@ pub fn give_back<R: Runtime>(own: Option<Window<R>>) {
     if let Some(own) = own {
         let _ = own.set_focusable(false);
     }
+    had
 }
 
 /// Only the Windows side needs this.
