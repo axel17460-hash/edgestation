@@ -1,0 +1,159 @@
+.wow {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	color: var(--foreground);
+	line-height: 1.25;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.wow.tall {
+	flex-direction: column-reverse;
+}
+
+.wow.right:not(.tall) {
+	flex-direction: row-reverse;
+}
+
+.side {
+	position: relative;
+	flex: 1 1 100%;
+	min-width: 0;
+	min-height: 0;
+}
+
+.both .side {
+	flex: 0 0 auto;
+}
+
+.pad {
+	position: absolute;
+	inset: 8px;
+	display: grid;
+	gap: var(--gap);
+}
+
+.tile,
+.retry {
+	margin: 0;
+	border: 0;
+	border-radius: calc(var(--radius) - 2px);
+	background: color-mix(in oklab, var(--foreground) 8%, transparent);
+	color: inherit;
+	font: inherit;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.tile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--font) * 0.35);
+	min-width: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+.tile:active {
+	background: color-mix(in oklab, var(--foreground) 20%, transparent);
+}
+
+.tile.sent {
+	background: var(--primary);
+	color: var(--primary-foreground);
+}
+
+.icon svg {
+	display: block;
+	width: var(--icon);
+	height: var(--icon);
+}
+
+.label {
+	font-size: var(--font);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.bare .label {
+	display: none;
+}
+
+.tile:focus-visible,
+.retry:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+.video {
+	display: grid;
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+	place-items: center;
+	color: var(--muted-foreground);
+	font-size: 20px;
+	font-weight: 600;
+}
+
+.pad.say {
+	display: grid;
+	grid-template: 100% / 100% !important;
+	place-items: center;
+	overflow: auto;
+}
+
+.notice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	max-width: 26em;
+	font-size: clamp(13px, min(6cqh, 4cqw), 20px);
+	text-align: center;
+}
+
+.both .notice {
+	font-size: 15px;
+}
+
+.notice p {
+	margin: 0;
+	color: var(--muted-foreground);
+}
+
+.retry {
+	min-height: 48px;
+	padding: 0 20px;
+	background: var(--primary);
+	color: var(--primary-foreground);
+	font-weight: 600;
+}
+
+.retry:disabled {
+	opacity: 0.5;
+}
+
+.toast {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	left: 8px;
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--foreground);
+	color: var(--background);
+	font-size: 15px;
+	font-weight: 600;
+	text-align: center;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.toast.on {
+	visibility: visible;
+}

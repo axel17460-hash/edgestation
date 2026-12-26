@@ -1,0 +1,177 @@
+{
+	"name": "WoW Menus",
+	"version": "1.0.0",
+	"description": "Touch buttons for the menus of World of Warcraft: bags, map, talents and more. Give it a large area and YouTube plays beside them. Needs its small helper: run Install in the widget's helper folder once.",
+	"author": "Axel",
+	"minAppVersion": "0.13.0",
+	"main": "main.js",
+	"styles": "styles.css",
+	"icon": "icon.svg",
+	"size": {
+		"w": 2,
+		"h": 2
+	},
+	"permissions": [
+		"fetch",
+		"apps",
+		"webview"
+	],
+	"settings": [
+		{
+			"key": "view",
+			"label": "Show",
+			"type": "select",
+			"default": "auto",
+			"options": [
+				{
+					"value": "auto",
+					"label": "Automatic: YouTube joins when the widget is large"
+				},
+				{
+					"value": "menus",
+					"label": "Menus only"
+				},
+				{
+					"value": "youtube",
+					"label": "Menus and YouTube"
+				}
+			]
+		},
+		{
+			"key": "side",
+			"label": "Menus beside YouTube",
+			"type": "select",
+			"default": "left",
+			"unless": {
+				"view": "menus"
+			},
+			"options": [
+				{
+					"value": "left",
+					"label": "On the left"
+				},
+				{
+					"value": "right",
+					"label": "On the right"
+				}
+			]
+		},
+		{
+			"key": "layout",
+			"label": "YouTube layout",
+			"type": "select",
+			"default": "desktop",
+			"unless": {
+				"view": "menus"
+			},
+			"options": [
+				{
+					"value": "desktop",
+					"label": "Desktop"
+				},
+				{
+					"value": "mobile",
+					"label": "Mobile (for narrow cells)"
+				}
+			]
+		},
+		{
+			"key": "key_bags",
+			"label": "Bags key (empty hides it)",
+			"type": "text",
+			"default": "B",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_map",
+			"label": "Map key (empty hides it)",
+			"type": "text",
+			"default": "M",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_character",
+			"label": "Character key (empty hides it)",
+			"type": "text",
+			"default": "C",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_quests",
+			"label": "Quests key (empty hides it)",
+			"type": "text",
+			"default": "L",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_spells",
+			"label": "Spells key (empty hides it)",
+			"type": "text",
+			"default": "P",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_talents",
+			"label": "Talents key (empty hides it)",
+			"type": "text",
+			"default": "N",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_professions",
+			"label": "Professions key (empty hides it)",
+			"type": "text",
+			"default": "K",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_social",
+			"label": "Social key (empty hides it)",
+			"type": "text",
+			"default": "O",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_game",
+			"label": "Game menu key (empty hides it)",
+			"type": "text",
+			"default": "ESC",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_guild",
+			"label": "Guild key (empty hides it)",
+			"type": "text",
+			"default": "J",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_group",
+			"label": "Find group key (empty hides it)",
+			"type": "text",
+			"default": "I",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_legacy",
+			"label": "Legacy key (empty hides it)",
+			"type": "text",
+			"default": "Y",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_reputation",
+			"label": "Reputation key (empty hides it)",
+			"type": "text",
+			"default": "U",
+			"placeholder": "Hidden"
+		},
+		{
+			"key": "key_pvp",
+			"label": "PvP key (empty hides it)",
+			"type": "text",
+			"default": "H",
+			"placeholder": "Hidden"
+		}
+	]
+}
