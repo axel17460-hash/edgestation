@@ -39,6 +39,7 @@
 	let height = $state(0);
 
 	const stack = $derived(stackOf(area, isIdle));
+	const stacked = $derived(stack.length > 1);
 	/** The widget that the user swiped to, by id. */
 	let picked = $state<string>();
 	const current = $derived((picked && stack.find(({ id }) => id === picked)) || shown);
@@ -112,6 +113,8 @@
 	let covered = $state.raw<string[]>([]);
 	const widgets = $derived([...new Set(stack.map(({ widget }) => widget))].join());
 	$effect(() => {
+		// One widget has nothing to swipe to, so it needs no handle.
+		if (!stacked) return;
 		let open = true;
 		const found = widgets.split(',').map((id) =>
 			// The card of the widget shows why it does not load.
@@ -124,7 +127,6 @@
 		void Promise.all(found).then((ids) => open && (covered = ids.flat()));
 		return () => (open = false);
 	});
-	const stacked = $derived(stack.length > 1);
 	const hasHandle = (widget: string) => stacked && covered.includes(widget);
 
 	const keep = (ids: string[]) => (kept = [...new Set([...kept, ...ids])]);
