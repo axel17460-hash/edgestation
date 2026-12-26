@@ -23,3 +23,7 @@ Blizzard publishes no clear rule about on-screen buttons like these. Players com
 ## Keys
 
 Each menu has its key in the widget's settings, such as `B`, `F5` or `Shift+M`. Empty hides the button.
+
+## Icons
+
+The buttons show `icons/<menu>.png` when it exists (`bags.png`, `map.png`, `game.png`, the ids of `menus.js`), else a plain line icon. Replace a picture to change it. The WoW pictures are Blizzard's, so Git ignores that folder.

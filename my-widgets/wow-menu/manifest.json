@@ -1,6 +1,6 @@
 {
 	"name": "WoW Menus",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"description": "Touch buttons for the menus of World of Warcraft: bags, map, talents and more. Give it a large area and YouTube plays beside them. Needs its small helper: run Install in the widget's helper folder once.",
 	"author": "Axel",
 	"minAppVersion": "0.13.0",

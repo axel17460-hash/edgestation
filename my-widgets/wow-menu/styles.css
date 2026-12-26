@@ -72,6 +72,15 @@
 	height: var(--icon);
 }
 
+.icon img {
+	display: block;
+	width: var(--icon);
+	height: var(--icon);
+	border-radius: 12%;
+	box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 25%, transparent);
+	pointer-events: none;
+}
+
 .label {
 	font-size: var(--font);
 	font-weight: 600;

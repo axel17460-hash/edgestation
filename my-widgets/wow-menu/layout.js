@@ -7,7 +7,7 @@ function look(width, height) {
 	const labelled = font >= 11;
 	return {
 		font: labelled ? font : 0,
-		icon: Math.min(labelled ? height * 0.42 : height * 0.55, width * 0.5, 64)
+		icon: Math.min(labelled ? height * 0.5 : height * 0.6, width * 0.6, 64)
 	};
 }
 

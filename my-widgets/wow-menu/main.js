@@ -49,6 +49,12 @@ export default {
 		const tiles = menus.map((menu) => {
 			const icon = h('span', 'icon');
 			icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${menu.icon}</svg>`;
+			// WoW's own picture, when icons/<id>.png is there. It is Blizzard's art, so not in the repo.
+			const art = new Image();
+			art.alt = '';
+			art.draggable = false;
+			art.onload = () => icon.replaceChildren(art);
+			art.src = api.asset(`icons/${menu.id}.png`);
 			const tile = h('button', 'tile', icon, h('span', 'label', menu.label));
 			tile.type = 'button';
 			tile.setAttribute('aria-label', menu.label);
