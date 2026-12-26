@@ -13,6 +13,7 @@ Touch buttons for the menus of World of Warcraft (keys of WoW Forever).
 
 - It links each button to its menu through a combination nobody types (Ctrl+Shift+F1 and so on). Your own keys stay as they are.
 - It saves your level, XP, gold and a few more facts for the bar under the buttons. The game writes them only when you log out or type `/reload`.
+- **Professions** takes two taps: the first shows your own professions, the second opens one in the game. **All** opens the game's profession book. The list is the one of the character you last logged out of, so type `/reload` after you change character or learn a profession.
 - `/edge` in the chat tells whether every menu is linked.
 
 ## The helper
@@ -33,4 +34,4 @@ Set **Keys** to "My own WoW keys" in the widget's settings, then give each menu 
 
 ## Icons
 
-The buttons show `icons/<menu>.png` when it exists (`bags.png`, `map.png`, `game.png`, the ids of `menus.js`), else a plain line icon. Replace a picture to change it. The WoW pictures are Blizzard's, so Git ignores that folder.
+The buttons show `icons/<menu>.png` when it exists (`bags.png`, `map.png`, `game.png`, the ids of `menus.js` and `professions.js`), else a plain line icon. Replace a picture to change it. The WoW pictures are Blizzard's, so Git ignores that folder.

@@ -94,7 +94,7 @@ owner:SetScript("OnEvent", Bind)
 SLASH_EDGEMENUS1 = "/edge"
 SlashCmdList.EDGEMENUS = function()
 	if #ns.missing == 0 then
-		print("|cff66aaffEdge Menus|r: all " .. #MENUS .. " menus are linked.")
+		print("|cff66aaffEdge Menus|r: all " .. #MENUS .. " menus are linked, and " .. #ns.professions .. " professions.")
 	else
 		print("|cff66aaffEdge Menus|r: no command in this client for " .. table.concat(ns.missing, ", ") .. ".")
 	end

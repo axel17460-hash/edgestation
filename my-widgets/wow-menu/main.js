@@ -3,10 +3,13 @@ import { BAR, drawCharacter, fits, parse } from './character.js';
 import { createHelper } from './helper.js';
 import { grid } from './layout.js';
 import { MENUS } from './menus.js';
+import { BACK, PROFESSIONS } from './professions.js';
 
 const CHECK_EVERY = 5000;
 const READ_EVERY = 30_000;
 const TOAST = 3500;
+const DIP = 120; // how long a sent button stays pressed
+const CHOICE = 8000; // the professions go away by themselves
 
 const SAY = {
 	focus: 'Click on WoW first: another window is in front.',
@@ -26,6 +29,7 @@ export default {
 	mount(el, api) {
 		const helper = createHelper(api);
 		const own = api.settings.keys === 'own';
+		const showBar = api.settings.character === 'show';
 		const menus = MENUS.map((menu) => ({
 			...menu,
 			key: own ? api.settings[`key_${menu.id}`].trim() : menu.addon
@@ -42,7 +46,7 @@ export default {
 		let hideToast = null;
 		let character = null;
 
-		const tiles = menus.map((menu) => {
+		function button(menu, onTap) {
 			const icon = h('span', 'icon');
 			icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${menu.icon}</svg>`;
 			// WoW's own picture, when icons/<id>.png is there. It is Blizzard's art, so not in the repo.
@@ -50,7 +54,7 @@ export default {
 			art.alt = '';
 			art.draggable = false;
 			art.onload = () => icon.replaceChildren(art);
-			art.src = api.asset(`icons/${menu.id}.png`);
+			if (menu.id !== BACK.id) art.src = api.asset(`icons/${menu.id}.png`);
 			const tile = h('button', 'tile', icon, h('span', 'label', menu.label));
 			tile.type = 'button';
 			tile.setAttribute('aria-label', menu.label);
@@ -58,10 +62,48 @@ export default {
 			tile.addEventListener('pointerdown', (event) => event.preventDefault());
 			tile.addEventListener(
 				'click',
-				api.guard(() => press(menu, tile))
+				api.guard(() => onTap(tile))
 			);
 			return tile;
-		});
+		}
+
+		const tiles = menus.map((menu) =>
+			button(menu, (tile) => (menu.id === 'professions' && crafts() ? choose() : press(menu.key, tile)))
+		);
+
+		// Professions takes two taps: the first shows the character's own, the second opens one in the game.
+		let choice = null; // their buttons, while they are up
+		let closing = null;
+
+		function crafts() {
+			const known = own ? [] : (character?.professions ?? []);
+			const list = PROFESSIONS.filter(({ line }) => known.includes(line));
+			return list.length ? list : null;
+		}
+
+		function choose() {
+			const book = menus.find(({ id }) => id === 'professions');
+			const open = (menu) =>
+				button(menu, async (tile) => {
+					if (await press(menu.key, tile)) closeSoon(DIP);
+					else closeSoon(CHOICE);
+				});
+			choice = [button(BACK, back), ...crafts().map(open), open({ ...book, label: 'All' })];
+			closeSoon(CHOICE);
+			draw();
+		}
+
+		function closeSoon(ms) {
+			closing?.();
+			closing = api.after(ms, back);
+		}
+
+		function back() {
+			closing?.();
+			closing = null;
+			choice = null;
+			draw();
+		}
 
 		function say(text) {
 			hideToast?.();
@@ -70,15 +112,16 @@ export default {
 			hideToast = api.after(TOAST, () => toast.classList.remove('on'));
 		}
 
-		async function press(menu, tile) {
-			const result = await helper.press(menu.key);
+		async function press(key, tile) {
+			const result = await helper.press(key);
 			if (result === 'ok') {
 				tile.classList.add('sent');
-				api.after(120, () => tile.classList.remove('sent'));
-				return;
+				api.after(DIP, () => tile.classList.remove('sent'));
+				return true;
 			}
 			say(SAY[result] ?? SAY.missing);
 			if (result === 'missing') connect();
+			return false;
 		}
 
 		let connecting = false;
@@ -133,17 +176,18 @@ export default {
 				pad.replaceChildren(notice('No buttons', 'Give a menu its key in the widget’s settings.'));
 				return;
 			}
-			const bar = character && fits(w, height) ? BAR : 0;
+			const bar = showBar && character && fits(w, height) ? BAR : 0;
 			if (bar) foot.append(drawCharacter(character, w));
 			root.style.setProperty('--foot', `${bar}px`);
-			const plan = grid(w, height - bar, tiles.length, api.settings.names === 'show');
+			const shown = choice ?? tiles;
+			const plan = grid(w, height - bar, shown.length, api.settings.names === 'show');
 			pad.className = `pad${plan.font ? '' : ' bare'}`;
 			pad.style.gridTemplateColumns = `repeat(${plan.cols}, minmax(0, 1fr))`;
 			pad.style.gridAutoRows = `calc((100% - ${(plan.rows - 1) * plan.gap}px) / ${plan.rows})`;
 			pad.style.setProperty('--gap', `${plan.gap}px`);
 			pad.style.setProperty('--icon', `${plan.icon}px`);
 			pad.style.setProperty('--font', `${plan.font}px`);
-			pad.replaceChildren(...tiles.slice(0, plan.count));
+			pad.replaceChildren(...shown.slice(0, plan.count));
 		}
 
 		const observer = new ResizeObserver(api.guard(draw));
@@ -151,7 +195,7 @@ export default {
 		api.onDispose(() => observer.disconnect());
 
 		connect();
-		if (api.settings.character === 'show') {
+		if (showBar || !own) {
 			let last = '';
 			api.every(READ_EVERY, async () => {
 				const text = await helper.character();

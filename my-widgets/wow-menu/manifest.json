@@ -1,6 +1,6 @@
 {
 	"name": "WoW Menus",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"description": "Touch buttons for the menus of World of Warcraft, and your character as of your last logout. Needs its small helper (run Install in the helper folder once) and its Edge Menus addon.",
 	"author": "Axel",
 	"minAppVersion": "0.13.0",

@@ -69,7 +69,7 @@ local function Save()
 		db = { characters = {} }
 		EdgeMenusDB = db
 	end
-	local line = Line(now) .. ";time=" .. time()
+	local line = Line(now) .. ";professions=" .. table.concat(ns.professions, " ") .. ";time=" .. time()
 	local me = "name=" .. now[1][2] .. ";realm=" .. now[2][2] .. ";"
 	local list = { line }
 	for _, old in ipairs(db.characters) do

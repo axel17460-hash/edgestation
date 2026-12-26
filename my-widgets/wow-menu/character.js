@@ -22,6 +22,7 @@ export function parse(text) {
 	for (const key of ['level', 'xp', 'xpmax', 'rested', 'money', 'bags', 'durability', 'time']) {
 		one[key] = Number(one[key]) || 0;
 	}
+	one.professions = (one.professions ?? '').split(' ').filter(Boolean);
 	return one.name && one.level ? one : null;
 }
 
