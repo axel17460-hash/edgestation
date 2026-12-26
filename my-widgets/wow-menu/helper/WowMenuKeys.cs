@@ -1,7 +1,8 @@
 // WoW Menu Keys: presses one key in World of Warcraft when the "WoW Menus" widget asks.
 //
 // - One tap on the widget is one press of one key. No sequences, no repeats, no timers.
-// - Only while a WoW window is in front. It never reads or changes the game.
+// - Only while a WoW window is in front. It never looks into the running game or changes it.
+// - It reads one file, the one the Edge Menus addon saves when you log out: EdgeMenus.lua.
 // - Only letters, F1 to F12 and Esc, with Shift, Ctrl or Alt. Not the numbers of the action bar.
 // - Only this PC can reach it (127.0.0.1), and web pages cannot: they cannot send its header.
 //
@@ -16,6 +17,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WoW Menu Keys")]
 [assembly: AssemblyProduct("WoW Menu Keys")]
@@ -52,11 +54,13 @@ public static class WowMenuKeys
         var head = ReadHead(stream);
         int status;
         var body = Answer(head, out status);
-        var bytes = Encoding.ASCII.GetBytes(
+        var content = Encoding.UTF8.GetBytes(body);
+        var start = Encoding.ASCII.GetBytes(
             "HTTP/1.1 " + status + (status == 200 ? " OK" : " Refused") +
-            "\r\nContent-Type: text/plain\r\nContent-Length: " + body.Length +
-            "\r\nConnection: close\r\n\r\n" + body);
-        stream.Write(bytes, 0, bytes.Length);
+            "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + content.Length +
+            "\r\nConnection: close\r\n\r\n");
+        stream.Write(start, 0, start.Length);
+        stream.Write(content, 0, content.Length);
     }
 
     static string[] ReadHead(Stream stream)
@@ -92,10 +96,56 @@ public static class WowMenuKeys
         const string press = "/press?key=";
         if (request.Length < 2) { status = 400; return "no"; }
         if (request[0] == "GET" && request[1] == "/") return "ok";
+        if (request[0] == "GET" && request[1] == "/character") return Character(GameFolders());
         if (request[0] == "POST" && request[1].StartsWith(press, StringComparison.Ordinal))
             return Press(Uri.UnescapeDataString(request[1].Substring(press.Length)));
         status = 404;
         return "no";
+    }
+
+    /// What the addon saved last, as the game wrote it. Empty when there is nothing yet.
+    public static string Character(IEnumerable<string> games)
+    {
+        FileInfo last = null;
+        foreach (var game in games)
+        {
+            try
+            {
+                if (!Directory.Exists(game)) continue;
+                foreach (var version in Directory.GetDirectories(game, "_*_"))
+                {
+                    var accounts = Path.Combine(version, "WTF", "Account");
+                    if (!Directory.Exists(accounts)) continue;
+                    foreach (var account in Directory.GetDirectories(accounts))
+                    {
+                        var file = new FileInfo(Path.Combine(account, "SavedVariables", "EdgeMenus.lua"));
+                        if (file.Exists && file.Length < 65536 && (last == null || file.LastWriteTimeUtc > last.LastWriteTimeUtc))
+                            last = file;
+                    }
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        if (last == null) return "";
+        try { return File.ReadAllText(last.FullName, Encoding.UTF8); }
+        catch (IOException) { return ""; } // the game is writing it: the widget asks again
+        catch (UnauthorizedAccessException) { return ""; }
+    }
+
+    /// The folders that can hold the versions of the game (_forever_, _retail_...).
+    static IEnumerable<string> GameFolders()
+    {
+        var folders = new List<string>();
+        using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Blizzard Entertainment\World of Warcraft"))
+        {
+            var path = key == null ? null : key.GetValue("InstallPath") as string;
+            if (!string.IsNullOrEmpty(path)) folders.Add(Path.GetDirectoryName(path.TrimEnd('\\')));
+        }
+        var usual = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "World of Warcraft");
+        if (!folders.Contains(usual)) folders.Add(usual);
+        folders.RemoveAll(string.IsNullOrEmpty);
+        return folders;
     }
 
     static string Press(string combo)

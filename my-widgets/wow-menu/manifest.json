@@ -1,7 +1,7 @@
 {
 	"name": "WoW Menus",
-	"version": "1.3.1",
-	"description": "Touch buttons for the menus of World of Warcraft: bags, map, talents and more. Needs its small helper: run Install in the widget's helper folder once.",
+	"version": "1.4.0",
+	"description": "Touch buttons for the menus of World of Warcraft, and your character as of your last logout. Needs its small helper (run Install in the helper folder once) and its Edge Menus addon.",
 	"author": "Axel",
 	"minAppVersion": "0.13.0",
 	"main": "main.js",
@@ -33,102 +33,176 @@
 			]
 		},
 		{
+			"key": "character",
+			"label": "Character",
+			"type": "select",
+			"default": "show",
+			"options": [
+				{
+					"value": "show",
+					"label": "Under the buttons, when there is room"
+				},
+				{
+					"value": "hide",
+					"label": "Hidden"
+				}
+			]
+		},
+		{
+			"key": "keys",
+			"label": "Keys",
+			"type": "select",
+			"default": "addon",
+			"options": [
+				{
+					"value": "addon",
+					"label": "Automatic, with the Edge Menus addon"
+				},
+				{
+					"value": "own",
+					"label": "My own WoW keys"
+				}
+			]
+		},
+		{
 			"key": "key_bags",
 			"label": "Bags key (empty hides it)",
 			"type": "text",
 			"default": "B",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_map",
 			"label": "Map key (empty hides it)",
 			"type": "text",
 			"default": "M",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_character",
 			"label": "Character key (empty hides it)",
 			"type": "text",
 			"default": "C",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_quests",
 			"label": "Quests key (empty hides it)",
 			"type": "text",
 			"default": "L",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_spells",
 			"label": "Spells key (empty hides it)",
 			"type": "text",
 			"default": "P",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_talents",
 			"label": "Talents key (empty hides it)",
 			"type": "text",
 			"default": "N",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_professions",
 			"label": "Professions key (empty hides it)",
 			"type": "text",
 			"default": "K",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_social",
 			"label": "Social key (empty hides it)",
 			"type": "text",
 			"default": "O",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_game",
 			"label": "Game menu key (empty hides it)",
 			"type": "text",
 			"default": "ESC",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_guild",
 			"label": "Guild key (empty hides it)",
 			"type": "text",
 			"default": "J",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_group",
 			"label": "Find group key (empty hides it)",
 			"type": "text",
 			"default": "I",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_legacy",
 			"label": "Legacy key (empty hides it)",
 			"type": "text",
 			"default": "Y",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_reputation",
 			"label": "Reputation key (empty hides it)",
 			"type": "text",
 			"default": "U",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		},
 		{
 			"key": "key_pvp",
 			"label": "PvP key (empty hides it)",
 			"type": "text",
 			"default": "H",
-			"placeholder": "Hidden"
+			"placeholder": "Hidden",
+			"when": {
+				"keys": "own"
+			}
 		}
 	]
 }

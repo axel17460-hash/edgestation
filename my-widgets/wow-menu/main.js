@@ -1,9 +1,11 @@
 // Buttons for the menus of World of Warcraft.
+import { BAR, drawCharacter, fits, parse } from './character.js';
 import { createHelper } from './helper.js';
 import { grid } from './layout.js';
 import { MENUS } from './menus.js';
 
 const CHECK_EVERY = 5000;
+const READ_EVERY = 30_000;
 const TOAST = 3500;
 
 const SAY = {
@@ -23,18 +25,22 @@ function h(tag, className, ...children) {
 export default {
 	mount(el, api) {
 		const helper = createHelper(api);
-		const menus = MENUS.map((menu) => ({ ...menu, key: api.settings[`key_${menu.id}`].trim() })).filter(
-			(menu) => menu.key
-		);
+		const own = api.settings.keys === 'own';
+		const menus = MENUS.map((menu) => ({
+			...menu,
+			key: own ? api.settings[`key_${menu.id}`].trim() : menu.addon
+		})).filter((menu) => menu.key);
 
 		const pad = h('div', 'pad');
 		const toast = h('p', 'toast');
 		toast.setAttribute('role', 'status');
-		const root = h('div', 'wow', pad, toast);
+		const foot = h('div', 'foot');
+		const root = h('div', 'wow', pad, foot, toast);
 		el.append(root);
 
 		let state = 'wait'; // 'wait', 'ok' or 'missing'
 		let hideToast = null;
+		let character = null;
 
 		const tiles = menus.map((menu) => {
 			const icon = h('span', 'icon');
@@ -112,6 +118,8 @@ export default {
 			const w = root.clientWidth;
 			const height = root.clientHeight;
 			if (!w || !height) return;
+			foot.replaceChildren();
+			root.style.setProperty('--foot', '0px');
 
 			if (state === 'missing') {
 				pad.className = 'pad say';
@@ -125,7 +133,10 @@ export default {
 				pad.replaceChildren(notice('No buttons', 'Give a menu its key in the widget’s settings.'));
 				return;
 			}
-			const plan = grid(w, height, tiles.length, api.settings.names === 'show');
+			const bar = character && fits(w, height) ? BAR : 0;
+			if (bar) foot.append(drawCharacter(character, w));
+			root.style.setProperty('--foot', `${bar}px`);
+			const plan = grid(w, height - bar, tiles.length, api.settings.names === 'show');
 			pad.className = `pad${plan.font ? '' : ' bare'}`;
 			pad.style.gridTemplateColumns = `repeat(${plan.cols}, minmax(0, 1fr))`;
 			pad.style.gridAutoRows = `calc((100% - ${(plan.rows - 1) * plan.gap}px) / ${plan.rows})`;
@@ -140,6 +151,16 @@ export default {
 		api.onDispose(() => observer.disconnect());
 
 		connect();
+		if (api.settings.character === 'show') {
+			let last = '';
+			api.every(READ_EVERY, async () => {
+				const text = await helper.character();
+				if (text === last || text === 'missing') return;
+				last = text;
+				character = parse(text);
+				draw();
+			});
+		}
 		// Only looks for a helper that was missing: once it answers, the taps tell the rest.
 		api.every(CHECK_EVERY, async () => {
 			if (state === 'missing' && !connecting && (await helper.alive())) setState('ok');

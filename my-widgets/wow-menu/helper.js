@@ -27,6 +27,9 @@ export function createHelper(api) {
 		/** Presses `key` once. Resolves 'ok', or why it did not: 'focus', 'key', 'refused', 'missing'. */
 		press: (key) => ask(`/press?key=${encodeURIComponent(key)}`, 'POST'),
 
+		/** What the addon saved, as the game wrote it. */
+		character: () => ask('/character'),
+
 		/** Finds the helper, and starts it when it is installed but closed. */
 		async connect() {
 			if (await alive()) return true;
