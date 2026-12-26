@@ -1,0 +1,43 @@
+{
+	"name": "WoW Loot",
+	"version": "1.0.0",
+	"description": "What each boss of WoW Forever drops, dungeon by dungeon, with the game's pictures and tooltips. Opens on the instance you were in at your last /reload or logout.",
+	"author": "Axel",
+	"minAppVersion": "0.13.0",
+	"main": "main.js",
+	"styles": "styles.css",
+	"icon": "icon.svg",
+	"size": { "w": 4, "h": 2 },
+	"permissions": ["fetch"],
+	"settings": [
+		{
+			"key": "class",
+			"label": "Loot for",
+			"type": "select",
+			"default": "auto",
+			"options": [
+				{ "value": "auto", "label": "The character I played last (needs WoW Menus)" },
+				{ "value": "ALL", "label": "Every class" },
+				{ "value": "DRUID", "label": "Druid" },
+				{ "value": "HUNTER", "label": "Hunter" },
+				{ "value": "MAGE", "label": "Mage" },
+				{ "value": "PALADIN", "label": "Paladin" },
+				{ "value": "PRIEST", "label": "Priest" },
+				{ "value": "ROGUE", "label": "Rogue" },
+				{ "value": "SHAMAN", "label": "Shaman" },
+				{ "value": "WARLOCK", "label": "Warlock" },
+				{ "value": "WARRIOR", "label": "Warrior" }
+			]
+		},
+		{
+			"key": "recipes",
+			"label": "Recipes",
+			"type": "select",
+			"default": "hide",
+			"options": [
+				{ "value": "hide", "label": "Hidden" },
+				{ "value": "show", "label": "After the gear" }
+			]
+		}
+	]
+}

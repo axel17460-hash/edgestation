@@ -1,0 +1,268 @@
+.loot {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	gap: 8px;
+	padding: 8px;
+	color: var(--foreground);
+	font-size: 15px;
+	line-height: 1.25;
+	user-select: none;
+	-webkit-user-select: none;
+	--soft: color-mix(in oklab, var(--foreground) 8%, transparent);
+	--press: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+
+/* Choosing a dungeon: a head over one list. */
+.loot:has(> .scroll) {
+	flex-direction: column;
+}
+
+/* The quality colors of the game, pulled to the text color so they read on a light theme too. */
+.q0 { --q: var(--muted-foreground); }
+.q1 { --q: var(--foreground); }
+.q2 { --q: color-mix(in oklab, #1eff00 70%, var(--foreground)); }
+.q3 { --q: color-mix(in oklab, #2f86ff 70%, var(--foreground)); }
+.q4 { --q: color-mix(in oklab, #b048f8 70%, var(--foreground)); }
+.q5 { --q: color-mix(in oklab, #ff8000 80%, var(--foreground)); }
+
+button {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--soft);
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+}
+
+button:active { background: var(--press); }
+button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+h3 {
+	margin: 12px 2px 6px;
+	color: var(--muted-foreground);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+h3:first-child { margin-top: 0; }
+p { margin: 0; }
+small { color: var(--muted-foreground); font-size: 13px; }
+
+.names {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.names > * {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.scroll,
+.bosses {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.head,
+.stepper {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+}
+
+.title {
+	display: -webkit-box;
+	overflow: hidden;
+	font-size: 18px;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.square,
+.filter {
+	display: grid;
+	flex: none;
+	place-items: center;
+	min-width: 52px;
+	height: 52px;
+}
+
+.filter { padding: 0 12px; font-weight: 600; }
+
+.on,
+.on:active {
+	background: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+.chevron,
+.chevron svg {
+	display: block;
+	flex: none;
+	width: 22px;
+	height: 22px;
+}
+
+/* A dungeon, over its picture when there is one. Its text is always white on dark there. */
+.where {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+	height: 52px;
+	padding: 0 12px;
+}
+
+.head .where { flex: 1; width: auto; }
+
+.art,
+.art:active {
+	background: linear-gradient(90deg, #000c, #0007), var(--art) center / cover;
+	color: #fff;
+}
+
+.art small,
+.art span { color: #ffffffd0; }
+.where b { font-size: 17px; }
+
+.places {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+	gap: 8px;
+}
+
+.place {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	min-height: 84px;
+	padding: 10px;
+}
+
+.place.art { background: linear-gradient(#0003, #000d), var(--art) center / cover; }
+.place.on { box-shadow: inset 0 0 0 2px var(--primary); }
+.place span { font-size: 13px; }
+.place:not(.art) span { color: var(--muted-foreground); }
+
+.main,
+.side {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.side { flex: 0 0 clamp(210px, 30%, 300px); }
+.stepper { text-align: center; }
+.stepper b { font-size: 16px; }
+
+.boss {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 48px;
+	margin-bottom: 6px;
+	padding: 4px 12px;
+}
+
+.boss b { font-weight: 600; }
+.boss.none { color: var(--muted-foreground); }
+.count { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+.items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+	gap: 8px;
+}
+
+.item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	min-height: 72px;
+	padding: 8px;
+}
+
+[data-panes='1'] .items { gap: 6px; }
+[data-panes='1'] .item { min-height: 60px; padding: 6px; }
+
+.item b,
+.detail .title { color: var(--q); }
+
+.slot { font-size: 14px; }
+.stats { color: var(--muted-foreground); font-size: 13px; }
+
+.pic {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--size);
+	height: var(--size);
+	border-radius: 6px;
+	background: var(--soft);
+	box-shadow: 0 0 0 2px var(--q);
+	overflow: hidden;
+}
+
+.pic img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.pic i { color: var(--muted-foreground); font-size: 20px; font-style: normal; }
+
+/* As tall as the dungeon beside it, with or without its button. */
+.main > .head { min-height: 52px; }
+.main > .head .title { flex: 1; padding-left: 2px; }
+
+.more { width: 100%; min-height: 48px; margin-top: 8px; background: none; text-align: center; color: var(--muted-foreground); font-size: 14px; }
+
+.detail {
+	display: flex;
+	flex: 0 0 clamp(300px, 26%, 420px);
+	flex-direction: column;
+	gap: 12px;
+	box-sizing: border-box;
+	padding: 12px;
+	border-radius: calc(var(--radius) - 2px);
+	background: var(--soft);
+}
+
+.detail.over {
+	position: absolute;
+	inset: 8px;
+	z-index: 1;
+	background: color-mix(in oklab, var(--foreground) 8%, var(--card));
+}
+
+.detail .pic { margin: 2px; }
+.detail .scroll { font-size: 16px; line-height: 1.35; }
+.lines p { display: flex; justify-content: space-between; gap: 12px; }
+.lines .effect { margin-top: 4px; color: var(--q2, color-mix(in oklab, #1eff00 60%, var(--foreground))); }
+.dim { color: var(--muted-foreground); }
+.chance { display: block; margin-top: 8px; font-weight: 600; }
+
+.notice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 100%;
+	text-align: center;
+}
+
+.notice p { max-width: 24em; color: var(--muted-foreground); }
