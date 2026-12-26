@@ -77,12 +77,14 @@ pub async fn open_programs_list() -> Result<Vec<Program>, String> {
 /// The ones of `programs` that still run.
 #[tauri::command]
 pub fn open_programs_running(programs: Vec<Running>) -> Vec<Running> {
-    // The system can give the id of a closed process to a new one, so compare the file too.
-    programs.into_iter().filter(|program| running(program.pid).as_ref() == Some(program)).collect()
+    still_running(programs, |pid| image_path(pid as usize))
 }
 
-fn running(pid: u32) -> Option<Running> {
-    Some(Running { pid, file: file_of(&image_path(pid as usize)?) })
+/// The ones of `programs` whose process still has the same file. The system can give the id of a
+/// closed process to a new one.
+fn still_running(programs: Vec<Running>, path: impl Fn(u32) -> Option<String>) -> Vec<Running> {
+    let same = |program: &Running| path(program.pid).is_some_and(|p| file_of(&p) == program.file);
+    programs.into_iter().filter(same).collect()
 }
 
 fn file_of(path: &str) -> String {
@@ -107,8 +109,8 @@ fn send(app: &AppHandle, pid: u32) {
     if pid == 0 || pid == std::process::id() {
         return;
     }
-    if let Some(program) = running(pid)
-        && let Err(error) = app.emit(EVENT, program)
+    if let Some(path) = image_path(pid as usize)
+        && let Err(error) = app.emit(EVENT, Running { pid, file: file_of(&path) })
     {
         eprintln!("could not send the program in front: {error}");
     }
@@ -133,10 +135,10 @@ mod tests {
 
     #[test]
     fn a_process_runs_only_with_its_own_file() {
-        let path = std::env::current_exe().unwrap();
-        let own = Running { pid: std::process::id(), file: file_of(path.to_str().unwrap()) };
-        let reused = Running { file: "wow.exe".into(), ..own.clone() };
-        let gone = Running { pid: u32::MAX - 1, ..own.clone() };
-        assert_eq!(open_programs_running(vec![reused, own.clone(), gone]), [own]);
+        let program = |pid, file: &str| Running { pid, file: file.into() };
+        let path = |pid| (pid == 1).then(|| r"\Device\X\Wow.exe".to_owned());
+        let (open, reused, gone) =
+            (program(1, "wow.exe"), program(1, "jptrad.exe"), program(2, "wow.exe"));
+        assert_eq!(still_running(vec![reused, open.clone(), gone], path), [open]);
     }
 }
