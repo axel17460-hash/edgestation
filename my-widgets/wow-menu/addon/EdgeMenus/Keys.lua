@@ -2,7 +2,8 @@
 -- keys and are never saved, so your key bindings stay as they are.
 local _, ns = ...
 
--- The same combinations as in the widget (menus.js). The commands: the first one this client has.
+-- The same combinations as in the widget (menus.js). The commands: the first one this client has. Last,
+-- a button of the game's own menu bar to click, for a menu without a command (Group Finder in Forever).
 local MENUS = {
 	{ "bags", "CTRL-SHIFT-F1", { "OPENALLBAGS", "TOGGLEBACKPACK" } },
 	{ "map", "CTRL-SHIFT-F2", { "TOGGLEWORLDMAP" } },
@@ -13,7 +14,7 @@ local MENUS = {
 	{ "professions", "CTRL-SHIFT-F7", { "TOGGLEPROFESSIONBOOK", "TOGGLECHARACTER1" } },
 	{ "social", "CTRL-SHIFT-F8", { "TOGGLESOCIAL", "TOGGLEFRIENDSTAB" } },
 	{ "guild", "CTRL-SHIFT-F9", { "TOGGLEGUILDTAB", "TOGGLEGUILD" } },
-	{ "group", "CTRL-SHIFT-F10", { "TOGGLEGROUPFINDER", "TOGGLELFGPARENT" } },
+	{ "group", "CTRL-SHIFT-F10", { "TOGGLEGROUPFINDER", "TOGGLELFGPARENT" }, { "LFDMicroButton", "LFGMicroButton" } },
 	{ "legacy", "CTRL-SHIFT-F11", { "TOGGLELEGACYSYSTEM", "TOGGLEACHIEVEMENT" } },
 	{ "reputation", "CTRL-SHIFT-F12", { "TOGGLECHARACTER2" } },
 	{ "pvp", "ALT-SHIFT-F12", { "TOGGLECHARACTER4", "TOGGLEPVP" } },
@@ -37,7 +38,7 @@ local function Bind()
 		local command = GetBinding(i)
 		if type(command) == "string" then
 			known[command] = true
-			if command:find("^TOGGLE") or command:find("^OPEN") then
+			if command:find("^TOGGLE") or command:find("^OPEN") or command:find("LF[DG]") or command:find("GROUP") then
 				ns.commands[#ns.commands + 1] = command
 			end
 		end
@@ -54,8 +55,17 @@ local function Bind()
 				break
 			end
 		end
+		local button
+		for _, name in ipairs(not found and menu[4] or {}) do
+			if type(_G[name]) == "table" and _G[name].GetName then
+				button = name
+				break
+			end
+		end
 		if found then
 			SetOverrideBinding(owner, true, key, found)
+		elseif button then
+			SetOverrideBindingClick(owner, true, key, button, "LeftButton")
 		else
 			ns.missing[#ns.missing + 1] = id
 		end
