@@ -1,12 +1,12 @@
 # WoW Menus
 
-Touch buttons for the menus of World of Warcraft (keys of WoW Forever), alone or beside YouTube.
+Touch buttons for the menus of World of Warcraft (keys of WoW Forever).
 
 ## Install
 
 1. Put the `wow-menu` folder in `%APPDATA%\com.edgestation.dashboard\widgets\`.
 2. In it, open `helper` and run `Install.cmd` once. Windows may ask to confirm, as the file comes from the web.
-3. Add **WoW Menus** to a page. The default grid is 8 x 2 cells: 2 x 2 or less shows the menus, 4 x 2 adds YouTube.
+3. Add **WoW Menus** to a page. The buttons adapt to any size.
 
 ## The helper
 

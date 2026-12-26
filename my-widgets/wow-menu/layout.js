@@ -11,7 +11,7 @@ function look(width, height) {
 	};
 }
 
-/** The menus alone: the grid with the largest buttons. Drops the last ones when they get too small. */
+/** The grid with the largest buttons. Drops the last ones when they get too small. */
 export function grid(w, h, count) {
 	const pad = 2 * GAP;
 	for (let n = count; ; n--) {
@@ -28,28 +28,4 @@ export function grid(w, h, count) {
 			return { ...best, count: n, gap: GAP, ...look(best.width, best.height) };
 		}
 	}
-}
-
-/** The menus beside YouTube, or under it when the widget is tall: the thinnest strip that holds them. */
-export function rail(w, h, count, tall) {
-	const length = (tall ? w : h) - 2 * GAP;
-	const fits = (lines, n) => {
-		const each = Math.ceil(n / lines);
-		return { each, long: (length - (each - 1) * GAP) / each };
-	};
-	let n = count;
-	let lines = 1;
-	const least = tall ? 72 : MIN; // under it, room for the labels
-	while (lines < 3 && fits(lines, n).long < least) lines++;
-	while (n > 1 && fits(lines, n).long < MIN) n--;
-	const { each, long } = fits(lines, n);
-	const thick = Math.min(Math.max(long, tall ? 64 : 80), 104);
-	return {
-		count: n,
-		gap: GAP,
-		cols: tall ? each : lines,
-		rows: tall ? lines : each,
-		size: lines * thick + (lines - 1) * GAP + 2 * GAP,
-		...(tall ? look(long, thick) : look(thick, long))
-	};
 }

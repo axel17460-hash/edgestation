@@ -1,7 +1,7 @@
 {
 	"name": "WoW Menus",
-	"version": "1.1.0",
-	"description": "Touch buttons for the menus of World of Warcraft: bags, map, talents and more. Give it a large area and YouTube plays beside them. Needs its small helper: run Install in the widget's helper folder once.",
+	"version": "1.2.0",
+	"description": "Touch buttons for the menus of World of Warcraft: bags, map, talents and more. Needs its small helper: run Install in the widget's helper folder once.",
 	"author": "Axel",
 	"minAppVersion": "0.13.0",
 	"main": "main.js",
@@ -13,68 +13,9 @@
 	},
 	"permissions": [
 		"fetch",
-		"apps",
-		"webview"
+		"apps"
 	],
 	"settings": [
-		{
-			"key": "view",
-			"label": "Show",
-			"type": "select",
-			"default": "auto",
-			"options": [
-				{
-					"value": "auto",
-					"label": "Automatic: YouTube joins when the widget is large"
-				},
-				{
-					"value": "menus",
-					"label": "Menus only"
-				},
-				{
-					"value": "youtube",
-					"label": "Menus and YouTube"
-				}
-			]
-		},
-		{
-			"key": "side",
-			"label": "Menus beside YouTube",
-			"type": "select",
-			"default": "left",
-			"unless": {
-				"view": "menus"
-			},
-			"options": [
-				{
-					"value": "left",
-					"label": "On the left"
-				},
-				{
-					"value": "right",
-					"label": "On the right"
-				}
-			]
-		},
-		{
-			"key": "layout",
-			"label": "YouTube layout",
-			"type": "select",
-			"default": "desktop",
-			"unless": {
-				"view": "menus"
-			},
-			"options": [
-				{
-					"value": "desktop",
-					"label": "Desktop"
-				},
-				{
-					"value": "mobile",
-					"label": "Mobile (for narrow cells)"
-				}
-			]
-		},
 		{
 			"key": "key_bags",
 			"label": "Bags key (empty hides it)",
