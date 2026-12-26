@@ -66,6 +66,8 @@ if running_version() != new:
     raise SystemExit("The new version closed")
 if asked.count("/setup.exe") != 1:
     raise SystemExit(f"The app downloaded the installer {asked.count('/setup.exe')} times")
+if asked.count("/latest.json") > 4:
+    raise SystemExit(f"The app looked for a release {asked.count('/latest.json')} times in a row")
 saved = json.loads(settings.read_text())
 if not saved.get("communityIntroduced"):
     raise SystemExit("The update lost the settings")

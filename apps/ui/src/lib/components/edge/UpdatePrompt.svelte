@@ -5,6 +5,7 @@
 	did not install the first time, it asks first.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import Download from '@lucide/svelte/icons/download';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -46,9 +47,10 @@
 			await settingsReady;
 			await offer.check();
 		};
-		void look().then(() => {
+		// Not tracked, or each check would start the next one.
+		void untrack(look).then(() => {
 			// Later releases wait until nobody uses the PC.
-			if (!offer.update) opening = false;
+			if (!alone) opening = false;
 		});
 		const timer = setInterval(look, CHECK_MS);
 		return () => clearInterval(timer);
@@ -59,7 +61,7 @@
 			if (fullscreen) opening = false;
 			return;
 		}
-		if (opening) void install();
+		if (opening) untrack(() => void install());
 		else return onceIdle(IDLE_MS, () => void install());
 	});
 
