@@ -12,6 +12,7 @@
 	import { installed } from '#lib/widgets/installed.svelte.ts';
 	import { musicPlays, watchMusic } from '#lib/widgets/music.svelte.ts';
 	import { layoutChanged } from '#lib/widgets/webview/motion.ts';
+	import { scrollOnSliders } from './scroll-on-sliders.ts';
 	import WidgetStack from './WidgetStack.svelte';
 	import WidgetSlot from './WidgetSlot.svelte';
 
@@ -224,6 +225,7 @@
 	bind:this={section}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
+	{@attach scrollOnSliders}
 	class="grid size-full shrink-0 gap-3 p-3 [content-visibility:auto]"
 	style={gridStyle(page)}
 	aria-label={page.name}

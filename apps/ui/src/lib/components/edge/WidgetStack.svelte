@@ -6,7 +6,7 @@
 	import { loadWidget } from '#lib/widgets/loader.ts';
 	import { aboutToMove, layoutChanged, setPartMoving } from '#lib/widgets/webview/motion.ts';
 	import StackCard from './StackCard.svelte';
-	import { isFreeSwipe } from './swipe-start.ts';
+	import { isFreeSwipe, SLOP_PX } from './swipe-start.ts';
 
 	/**
 	 * A widget or a contextual area with other widgets above and below it, all in its cells. The one
@@ -34,11 +34,12 @@
 	/** The same feel as a page turn (see PageCarousel). */
 	const SNAP_MS = 250;
 	const SNAP = `transform ${SNAP_MS}ms cubic-bezier(0.2, 0, 0, 1)`;
-	const SLOP_PX = 10;
 	const COMMIT_RATIO = 0.25;
 	const FLICK_PX_PER_MS = 0.4;
 	/** Past the first or the last widget, the card moves only this part of the finger travel. */
 	const END_RESISTANCE = 0.3;
+	/** The part at the right edge, with the dots, where a swipe never scrolls a list. */
+	const EDGE_PX = 32;
 	/** The space between two cards that slide, as between two cards of the page. */
 	const GAP = 12;
 
@@ -216,7 +217,8 @@
 			const dx = at.clientX - touch.x;
 			const dy = at.clientY - touch.y;
 			if (Math.max(Math.abs(dx), Math.abs(dy)) <= SLOP_PX) return;
-			if (Math.abs(dx) >= Math.abs(dy) || !isFreeSwipe(touch.path, dy)) {
+			const onEdge = touch.x > root.getBoundingClientRect().right - EDGE_PX;
+			if (Math.abs(dx) >= Math.abs(dy) || !isFreeSwipe(touch.path, dy, onEdge)) {
 				touch = null;
 				return;
 			}
