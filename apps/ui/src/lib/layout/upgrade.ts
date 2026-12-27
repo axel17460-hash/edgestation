@@ -1,4 +1,5 @@
 import { removeIn } from '#lib/lists.ts';
+import { watcherId } from './swaps';
 import type { Moment, Page, Placement, Swap } from './types';
 
 /**
@@ -35,7 +36,7 @@ function upgradePage(old: OldPage): Page {
 				id: `swap-${id}`,
 				when: program ? { program } : { widget },
 				takes: usual ? [usual.id] : [],
-				puts: [{ ...clean(context), x, y, w, h }]
+				puts: [{ ...clean(context), ...(!program && { id: watcherId(page, widget) }), x, y, w, h }]
 			});
 		}
 		const swiped = all.filter(({ swipe }) => swipe).map(clean);

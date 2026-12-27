@@ -47,7 +47,7 @@ it('keeps the cells of an area free without a widget for the rest of the time', 
 	});
 	expect(page.items).toEqual([]);
 	expect(page.swaps).toMatchObject([
-		{ when: { widget: 'voice' }, takes: [], puts: [{ id: 'call', x: 7, w: 1, h: 2 }] }
+		{ when: { widget: 'voice' }, takes: [], puts: [{ id: 'home-voice', x: 7, w: 1, h: 2 }] }
 	]);
 });
 

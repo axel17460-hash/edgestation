@@ -1,6 +1,6 @@
 """Checks on a real Windows desktop that the floating video of a browser comes to the Edge.
 
-It starts EdgeStation with the Floating video widget in a contextual area, then opens
+It starts EdgeStation with pages that show the Floating video widget while a video plays, then opens
 picture-in-picture in real browsers, and looks where their windows are. Run it only on a test
 machine, because it replaces the settings of EdgeStation.
 
@@ -219,13 +219,18 @@ def start_edge():
         json.dump({"name": "Tap", "version": "1.0.0", "description": "A test.", "author": "Test",
                    "minAppVersion": "0.13.0", "main": "main.js", "size": {"w": 4, "h": 2}}, file)
     place = lambda id, widget, x, w: {"id": id, "widget": widget, "x": x, "y": 0, "w": w, "h": 2}
+    # As version 0.13 saved it. The app makes a swap of it.
     area = {**place("area", "@contextual", 4, 4), "givesSpace": True, "contexts": [
         {**place("video", "floating-video", 0, 1), "whenBusy": True}]}
+    swap = {"id": "swap", "when": {"widget": "floating-video"}, "takes": ["todo"],
+            "puts": [place("three-floating-video", "floating-video", 0, 8)]}
     page = lambda id, *items: {"id": id, "name": id, "cols": 8, "rows": 2, "items": items}
     settings = {"pages": [page("one", place("tap", "tap", 0, 4), area),
-                          # The video has no place on page two. It comes by itself to page three.
-                          {**page("two", place("todo", "todo", 0, 8)), "adapts": False},
-                          page("three", place("todo", "todo", 0, 8))],
+                          # The video has no place on page two. It takes the one of a widget on page three.
+                          page("two", place("todo", "todo", 0, 8)),
+                          {**page("three", place("todo", "todo", 0, 8)), "swaps": [swap]}],
+                # A question about a program of the test machine would cover the page.
+                "askOnEdge": False,
                 "ambientIntroduced": True, "communityIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
@@ -363,7 +368,7 @@ def main():
             press(CONTROL, ALT, PAGE_DOWN)
             check(name, "goes behind on another page", steady(behind))
             press(CONTROL, ALT, PAGE_DOWN)
-            check(name, "comes to a page that adapts", steady(on_edge))
+            check(name, "takes the place of another widget", steady(on_edge))
             press(CONTROL, ALT, PAGE_UP)
             check(name, "goes behind again", steady(behind))
             press(CONTROL, ALT, PAGE_UP)

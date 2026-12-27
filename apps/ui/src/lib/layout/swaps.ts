@@ -258,7 +258,7 @@ export const removeSwap = (page: Page, id: string): Page => ({
 });
 
 /** The placement id of a widget that the page keeps ready, to know when it has something to show. */
-const watcherId = (page: Page, widget: string) => `${page.id}-${widget}`;
+export const watcherId = (page: Pick<Page, 'id'>, widget: string) => `${page.id}-${widget}`;
 
 /** The settings for a new placement of `widget`, from another one of the same program, if any. */
 function settingsFor(pages: Page[], widget: string, manifests: Manifests) {
