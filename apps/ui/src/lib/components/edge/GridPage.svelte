@@ -170,12 +170,18 @@
 		before = placed;
 	});
 
-	const shared = $derived(
-		shareSpace(page.items, new Set([...inArea].flatMap(([id, shown]) => (shown ? [] : [id]))))
+	/** The areas with no widget to show. On a page that adapts, a new one waits for `live`. */
+	const empty = $derived(
+		new Set(
+			[...inArea]
+				.filter(([id, shown]) => !shown || (adapts && !live.has(id) && news(shown)))
+				.map(([id]) => id)
+		)
 	);
-	/** The places of a page that adapts. With nothing to show, it is the page as the user made it. */
+	const shared = $derived(shareSpace(page.items, empty));
+	/** The places of a page that adapts. */
 	const places = $derived.by(() => {
-		if (!adapts || !live.size) return;
+		if (!adapts) return;
 		const came = guests.filter(({ id }) => live.has(id));
 		/** The widget of the user that a guest stands in for. */
 		const replaced = (guest: Placement) =>
@@ -200,18 +206,21 @@
 					live: news(shown) !== undefined,
 					rank: inUse ? Infinity : (ranks.get(item.id) ?? 0),
 					space: page.spaces?.[item.id],
-					guest: guest ? (place === item ? 'alone' : 'stands-in') : undefined
+					guest: guest ? (place === item ? 'alone' : { for: place.id }) : undefined
 				};
 			});
-		const rects = adapt(page, page.items, units, colsFor);
-		return rects.size ? rects : undefined;
+		return adapt(
+			page,
+			shared.filter(({ id }) => !empty.has(id)),
+			units,
+			colsFor
+		);
 	});
 	const items = $derived(
 		adapts ? everyone.map((item) => ({ ...item, ...places?.get(item.id) })) : shared
 	);
 	// Those without a place stay mounted, to tell when they have something to show.
-	const isHidden = (id: string) =>
-		adapts && (places ? !places.has(id) : guests.some((guest) => guest.id === id));
+	const isHidden = (id: string) => !!places && !places.has(id);
 
 	// A widget that shows, hides or grows moves no page, so tell the native views. `live` changes in
 	// an effect, so the cards get their new places only after this one. The views measure them then.

@@ -1,5 +1,4 @@
 import type { WidgetManifest } from '#lib/widgets/types.ts';
-import { shareSpace } from './areas';
 import { widgetSize } from './defaults';
 import type { GridSize, Page, Placement, Rect, Space } from './types';
 
@@ -7,11 +6,11 @@ import type { GridSize, Page, Placement, Rect, Space } from './types';
  * A page that adapts shares its space by what goes on. No widget has a rule of its own here. All
  * comes from what a widget tells (`api.idle`), from its manifest (`adapt`), from what the user does
  * and from what they set by hand (`Page.spaces`):
- * - a widget with nothing to show leaves,
+ * - the page is as the user made it, also with widgets that have nothing to show, until a widget
+ *   needs room that it does not have there: one that came by itself, or one that goes first,
+ * - then a widget with nothing to show leaves,
  * - a widget with news is *live*: it gets the space that it likes,
  * - the others are *calm*: they give space, down to the least that they need.
- *
- * The layout of the user is the one at rest. It changes only as much as the live widgets need.
  */
 
 /** True if `page` adapts. All pages of the Edge do, until the user says no. */
@@ -56,18 +55,20 @@ export interface Unit extends Rect, Traits {
 	rank: number;
 	/** What the user set by hand. */
 	space?: Space;
-	/** It came by itself. Its rect is the place of the widget that it stands in for, if any. */
-	guest?: 'alone' | 'stands-in';
+	/** It came by itself. If it stands in for a widget of the page, it has the rect of that one. */
+	guest?: 'alone' | { for: string };
 }
 
+type Spot = Rect & { id: string };
+
 /**
- * The places of `units` by id. A widget without a place does not show. `items` are the widgets of
- * the page as the user placed them. `colsFor` gives the columns that a picture as high as the page
+ * The places of the widgets by id. One without a place does not show. `items` are the widgets of
+ * the page as the user placed them, and `units` those that have something to show. `colsFor` gives the columns that a picture as high as the page
  * needs. The widgets keep their order from left to right.
  */
 export function adapt(
 	grid: GridSize,
-	items: Rect[],
+	items: Spot[],
 	units: Unit[],
 	colsFor: (ratio: number) => number
 ): Map<string, Rect> {
@@ -75,60 +76,19 @@ export function adapt(
 		live && space === 'first' && (!!ratio || w < best.w || h < Math.min(best.h, grid.rows));
 	return units.some((unit) => unit.guest === 'alone' || wants(unit))
 		? aroundLive(grid, items, units, colsFor)
-		: atRest(grid, items, units);
+		: atRest(items, units);
 }
 
-/** The layout of the user, without the widgets that have nothing to show. */
-function atRest(grid: GridSize, items: Rect[], units: Unit[]): Map<string, Rect> {
-	const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y;
-	const cells = items.map((item, i): Placement & { unit?: Unit } => ({
-		...{ x: item.x, y: item.y, w: item.w, h: item.h, id: `${i}`, widget: '', givesSpace: true },
-		unit: units.find((unit) => same(unit, item))
-	}));
-	const blocks = blocksOf(grid, cells);
-	// Cells that the user left empty stay so.
-	const kept = blocks.filter(({ items }) => !items.length || items.some(({ unit }) => unit));
-	const free = grid.cols - kept.reduce((sum, { w }) => sum + w, 0);
-	const wish = ({ items }: (typeof kept)[number]) =>
-		Math.max(...items.map(({ unit }) => (unit ? (fixed(unit) ? 0 : unit.best.w) : -1)));
-	const growing = kept
-		.filter(({ items }) => items.length)
-		.sort((a, b) => wish(b) - wish(a) || b.w - a.w)[0];
-
-	const rects = new Map<string, Rect>();
-	let x = 0;
-	for (const block of kept) {
-		const grow = block === growing ? free : 0;
-		// In a block, the widget above, below or beside a hidden one gets its cells.
-		const gone = new Set(block.items.filter(({ unit }) => !unit).map(({ id }) => id));
-		for (const item of shareSpace(block.items, gone)) {
-			const unit = cells.find(({ id }) => id === item.id)?.unit;
-			if (!unit) continue;
-			const last = item.x + item.w === block.x + block.w;
-			rects.set(unit.id, {
-				x: item.x - block.x + x,
-				y: item.y,
-				w: item.w + (last ? grow : 0),
-				h: item.h
-			});
-		}
-		x += block.w + grow;
-	}
-	return rects;
-}
+/** The layout of the user. A widget that stands in for another one gets its place. */
+const atRest = (items: Spot[], units: Unit[]) =>
+	new Map(
+		items.map(({ id, x, y, w, h }): [string, Rect] => [
+			units.find(({ guest }) => guest && guest !== 'alone' && guest.for === id)?.id ?? id,
+			{ x, y, w, h }
+		])
+	);
 
 const fixed = ({ space }: Unit) => space === 'keep' || space === 'small';
-
-/** Cuts the grid where no widget crosses, into blocks of whole columns, from left to right. */
-function blocksOf<T extends Rect>(grid: GridSize, items: T[]) {
-	const cuts = Array.from({ length: grid.cols + 1 }, (_, x) => x).filter(
-		(x) => !items.some((item) => item.x < x && x < item.x + item.w)
-	);
-	return cuts.slice(0, -1).map((x, i) => {
-		const w = cuts[i + 1] - x;
-		return { x, w, items: items.filter((item) => item.x >= x && item.x < x + w) };
-	});
-}
 
 /** A widget with its own columns, or several on top of each other. */
 interface Column {
