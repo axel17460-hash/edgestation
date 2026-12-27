@@ -35,8 +35,34 @@ setInterval(() => {
 }, 33);
 video.srcObject = canvas.captureStream(30);
 video.play();
+setInterval(async () => {
+	const paused = await (await fetch('/paused')).json();
+	if (paused !== video.paused) paused ? video.pause() : video.play();
+}, 200);
 onclick = () => video.requestPictureInPicture?.();
 </script>"""
+
+# A widget to touch. Its lower half says something, as the words of JP Trad do.
+TAP = """export default { mount(el) {
+	const rate = 8000, data = new Uint8Array(44 + rate), view = new DataView(data.buffer);
+	const text = (at, value) => [...value].forEach((x, i) => (data[at + i] = x.charCodeAt()));
+	text(0, 'RIFF'); view.setUint32(4, 36 + rate, true); text(8, 'WAVEfmt ');
+	[[16, 16], [24, rate], [28, rate], [40, rate]].forEach(([at, n]) => view.setUint32(at, n, true));
+	[[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([at, n]) => view.setUint16(at, n, true));
+	text(36, 'data');
+	for (let i = 0; i < rate; i++) data[44 + i] = 128 + 40 * Math.sin(i / 3);
+	const url = URL.createObjectURL(new Blob([data], { type: 'audio/wav' }));
+	let count = 0;
+	const button = (name, act) => {
+		const b = document.createElement('button');
+		b.style.cssText = 'display:block;width:100%;height:50%;font-size:40px';
+		b.textContent = name;
+		b.onclick = () => { b.textContent = `${name} ${++count}`; act?.(); };
+		el.append(b);
+	};
+	button('Quiet');
+	button('Sound', () => new Audio(url).play());
+} };"""
 
 user32, dwmapi = c.WinDLL("user32", use_last_error=True), c.WinDLL("dwmapi")
 user32.SetProcessDpiAwarenessContext(c.c_void_p(-4))
@@ -109,6 +135,35 @@ def click(x, y):
     user32.mouse_event(4, 0, 0, 0, 0)
 
 
+class PointerInfo(c.Structure):
+    _fields_ = [("pointerType", c.c_uint32), ("pointerId", c.c_uint32), ("frameId", c.c_uint32),
+                ("pointerFlags", c.c_uint32), ("sourceDevice", w.HANDLE), ("hwndTarget", HWND),
+                ("pixel", w.POINT), ("himetric", w.POINT), ("pixelRaw", w.POINT),
+                ("himetricRaw", w.POINT), ("dwTime", w.DWORD), ("historyCount", c.c_uint32),
+                ("inputData", c.c_int32), ("dwKeyStates", w.DWORD),
+                ("performanceCount", c.c_uint64), ("buttonChangeType", c.c_uint32)]
+
+
+class PointerTouchInfo(c.Structure):
+    _fields_ = [("pointerInfo", PointerInfo), ("touchFlags", c.c_uint32),
+                ("touchMask", c.c_uint32), ("contact", w.RECT), ("contactRaw", w.RECT),
+                ("orientation", c.c_uint32), ("pressure", c.c_uint32)]
+
+
+def touch(x, y):
+    info = PointerTouchInfo()
+    p = info.pointerInfo
+    p.pointerType, p.pointerId, p.pixel = 2, 0, w.POINT(x, y)
+    info.touchMask, info.orientation, info.pressure = 7, 90, 32000
+    info.contact = w.RECT(x - 28, y - 28, x + 28, y + 28)
+    # Down, then up, each in range and in contact as a finger is.
+    for flags in (0x10002 | 0x4, 0x20002 | 0x4, 0x40000):
+        p.pointerFlags = flags
+        if not user32.InjectTouchInput(1, c.byref(info)):
+            raise c.WinError(c.get_last_error())
+        time.sleep(0.04)
+
+
 def drag(start, end):
     user32.SetCursorPos(*start)
     time.sleep(0.2)
@@ -138,11 +193,13 @@ def soon(get, seconds=6):
 
 
 class Handler(BaseHTTPRequestHandler):
+    paused = False
+
     def do_GET(self):
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(json.dumps(Handler.paused).encode() if self.path == "/paused" else PAGE)
 
     def log_message(self, *_):
         pass
@@ -151,12 +208,18 @@ class Handler(BaseHTTPRequestHandler):
 def start_edge():
     data = os.path.join(os.environ["APPDATA"], "com.edgestation.dashboard")
     shutil.rmtree(data, ignore_errors=True)
-    os.makedirs(data)
+    tap = os.path.join(data, "widgets", "tap")
+    os.makedirs(tap)
+    with open(os.path.join(tap, "main.js"), "w") as file:
+        file.write(TAP)
+    with open(os.path.join(tap, "manifest.json"), "w") as file:
+        json.dump({"name": "Tap", "version": "1.0.0", "description": "A test.", "author": "Test",
+                   "minAppVersion": "0.13.0", "main": "main.js", "size": {"w": 4, "h": 2}}, file)
     place = lambda id, widget, x, w: {"id": id, "widget": widget, "x": x, "y": 0, "w": w, "h": 2}
     area = {**place("area", "@contextual", 4, 4), "givesSpace": True, "contexts": [
         {**place("video", "floating-video", 0, 1), "whenBusy": True}]}
     page = lambda id, *items: {"id": id, "name": id, "cols": 8, "rows": 2, "items": items}
-    settings = {"pages": [page("one", place("clock", "clock", 0, 4), area),
+    settings = {"pages": [page("one", place("tap", "tap", 0, 4), area),
                           # The video has no place on page two. It comes by itself to page three.
                           {**page("two", place("todo", "todo", 0, 8)), "adapts": False},
                           page("three", place("todo", "todo", 0, 8))],
@@ -198,6 +261,7 @@ def main():
         target=ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever, daemon=True
     ).start()
     app, edge = start_edge()
+    user32.InitializeTouchInjection(1, 1)
     failed = []
     screen("0-no-video")
 
@@ -234,6 +298,15 @@ def main():
         order, video = windows(), floating()
         return video in order and order.index(video) > order.index(edge)
 
+    def covered(seconds=8):
+        """When the Edge was above the video in the next seconds, in seconds from now."""
+        times, start = [], time.time()
+        while (now := time.time() - start) < seconds:
+            if behind():
+                times.append(round(now, 2))
+            time.sleep(0.03)
+        return times
+
     def steady(get):
         """True if `get` is still true a moment later, so nothing fights over the place."""
         return lambda: get() and (time.sleep(1.5) or get())
@@ -259,6 +332,21 @@ def main():
             time.sleep(0.1)
             check(name, "a press gives the keyboard back",
                   steady(lambda: user32.GetForegroundWindow() == front))
+            tops = {"quiet": (WIDTH // 5, HEIGHT // 4), "sound": (WIDTH // 5, HEIGHT * 3 // 4)}
+
+            def stays_over(what, act):
+                act()
+                times = covered()
+                seen = f"covered {times[0]} to {times[-1]} s, {len(times)} times" if times else ""
+                print("  ", what, seen, "front:", title(user32.GetForegroundWindow()), flush=True)
+                check(name, what, lambda: not times, 0.1)
+
+            stays_over("stays over a click", lambda: click(*tops["quiet"]))
+            stays_over("stays over a touch", lambda: touch(*tops["quiet"]))
+            stays_over("stays over a touch with sound", lambda: touch(*tops["sound"]))
+            stays_over("stays over a pause", lambda: setattr(Handler, "paused", True))
+            stays_over("stays over a touch in a pause", lambda: touch(*tops["quiet"]))
+            stays_over("stays over a play", lambda: setattr(Handler, "paused", False))
             press(CONTROL, ALT, PAGE_DOWN)
             check(name, "goes behind on another page", steady(behind))
             press(CONTROL, ALT, PAGE_DOWN)
