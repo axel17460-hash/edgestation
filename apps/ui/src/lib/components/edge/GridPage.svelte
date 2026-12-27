@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { adapt, guestsOf, traitsOf, type Unit } from '#lib/layout/adapt.ts';
 	import { isArea, shareSpace, shownIn } from '#lib/layout/areas.ts';
 	import { gridStyle, XENEON_EDGE } from '#lib/layout/grid.ts';
@@ -103,9 +103,10 @@
 
 	/** When each widget came in or was last touched, by id. The latest goes first. */
 	const used = new Map<string, number>();
-	/** A call or a song can pause, so its widget stays for a while. A closed video is closed. */
+	/** A call or a song can pause, so its widget stays for a while. */
 	const PATIENCE_MS = 20_000;
-	const VIDEO_PATIENCE_MS = 2000;
+	/** A closed video is closed. An area with no widget to show would leave a hole. */
+	const SHORT_PATIENCE_MS = 2000;
 	let live = $state.raw<ReadonlySet<string>>(new Set());
 	/** `used` at the last change. So a touch alone moves nothing. */
 	let ranks: ReadonlyMap<string, number> = new Map();
@@ -121,10 +122,10 @@
 			(id) => {
 				const item = everyone.find((item) => item.id === id);
 				const shown = item && widgetOf(item);
-				if (!shown) return PATIENCE_MS;
+				if (!shown) return SHORT_PATIENCE_MS;
 				// What played was the sound of the video that came.
 				if (adaptOf(shown)?.live === 'media' && video && musicPlays(false)) return 0;
-				return isVideo(shown) ? VIDEO_PATIENCE_MS : PATIENCE_MS;
+				return isVideo(shown) ? SHORT_PATIENCE_MS : PATIENCE_MS;
 			}
 		);
 		steady = mine;
@@ -211,10 +212,11 @@
 	const isHidden = (id: string) =>
 		adapts && (places ? !places.has(id) : guests.some((guest) => guest.id === id));
 
-	// A widget that shows, hides or grows moves no page, so tell the native views.
+	// A widget that shows, hides or grows moves no page, so tell the native views. `live` changes in
+	// an effect, so the cards get their new places only after this one. The views measure them then.
 	$effect(() => {
 		void items;
-		layoutChanged();
+		void tick().then(layoutChanged);
 	});
 </script>
 

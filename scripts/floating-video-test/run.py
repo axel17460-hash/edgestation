@@ -157,7 +157,9 @@ def start_edge():
         {**place("video", "floating-video", 0, 1), "whenBusy": True}]}
     page = lambda id, *items: {"id": id, "name": id, "cols": 8, "rows": 2, "items": items}
     settings = {"pages": [page("one", place("clock", "clock", 0, 4), area),
-                          page("two", place("todo", "todo", 0, 8))],
+                          # The video has no place on page two. It comes by itself to page three.
+                          {**page("two", place("todo", "todo", 0, 8)), "adapts": False},
+                          page("three", place("todo", "todo", 0, 8))],
                 "ambientIntroduced": True, "communityIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
@@ -219,6 +221,15 @@ def main():
         order = windows()
         return inside and full and order.index(video) < order.index(edge)
 
+    def on_edge():
+        video = floating()
+        if not video:
+            return False
+        left, top, right, bottom = box(video)
+        inside = left >= 0 and top >= 0 and right <= WIDTH + 4 and bottom <= HEIGHT + 4
+        order = windows()
+        return inside and bottom - top > HEIGHT * 0.7 and order.index(video) < order.index(edge)
+
     def behind():
         order, video = windows(), floating()
         return video in order and order.index(video) > order.index(edge)
@@ -250,6 +261,10 @@ def main():
                   steady(lambda: user32.GetForegroundWindow() == front))
             press(CONTROL, ALT, PAGE_DOWN)
             check(name, "goes behind on another page", steady(behind))
+            press(CONTROL, ALT, PAGE_DOWN)
+            check(name, "comes to a page that adapts", steady(on_edge))
+            press(CONTROL, ALT, PAGE_UP)
+            check(name, "goes behind again", steady(behind))
             press(CONTROL, ALT, PAGE_UP)
             check(name, "comes back with the page", steady(on_card))
             video = floating()
