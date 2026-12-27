@@ -46,11 +46,16 @@ function draw(
 			...traitsOf(M[id]),
 			...(place ?? { x: 0, y: 0, w: 1, h: 1 }),
 			...{ id, rank, live: letter === id, space: spaces[id] },
-			guest: on[id] ? undefined : place ? 'stands-in' : 'alone'
+			guest: on[id] ? undefined : place ? { for: stands[id] } : 'alone'
 		};
 	});
 	const cells = [...Array(grid.rows)].map(() => Array(grid.cols).fill('.'));
-	for (const [id, { x, y, w, h }] of adapt(grid, Object.values(on), units, () => 4)) {
+	for (const [id, { x, y, w, h }] of adapt(
+		grid,
+		Object.entries(on).map(([id, rect]) => ({ id, ...rect })),
+		units,
+		() => 4
+	)) {
 		for (let r = y; r < y + h; r++) {
 			for (let c = x; c < x + w; c++) {
 				if (cells[r][c] !== '.') throw new Error(`Two widgets at ${c}, ${r}`);
@@ -62,23 +67,22 @@ function draw(
 }
 
 describe('at rest', () => {
-	it('is the layout of the user when all have something to show', () => {
-		expect(draw('CMljb')).toEqual(['CCMMJJJB', 'CCLLJJJB']);
-	});
-	it('shares the space of those with nothing to show', () => {
-		expect(draw('Cljb')).toEqual(['CCLLJJJB', 'CCLLJJJB']);
-		expect(draw('ljb')).toEqual(['LLJJJJJB', 'LLJJJJJB']);
-		expect(draw('Mljb')).toEqual(['MMJJJJJB', 'LLJJJJJB']);
+	const home = ['CCMMJJJB', 'CCLLJJJB'];
+	it('is the layout of the user, also with widgets that have nothing to show', () => {
+		for (const shown of ['cmljb', 'ljb', 'CMljb', 'Mlb', '']) expect(draw(shown)).toEqual(home);
 	});
 	it('puts a stand-in in the place of the other', () => {
 		expect(draw('CMlbW')).toEqual(['CCMMWWWB', 'CCLLWWWB']);
 	});
 	it('keeps the cells that the user left empty', () => {
-		const on = { C: { x: 0, y: 0, w: 2, h: 2 }, L: { x: 6, y: 0, w: 2, h: 2 } };
-		expect(draw('Cl', { on })).toEqual(['CC....LL', 'CC....LL']);
+		const on = { ...HOME, C: { x: 0, y: 0, w: 1, h: 2 } };
+		expect(draw('ljb', { on })).toEqual(['C.MMJJJB', 'C.LLJJJB']);
+		// They are the first to go when something needs room.
+		expect(draw('lbWV', { on })).toEqual(['WWWVVVVB', 'WWWVVVVL']);
 	});
-	it('shows nothing when nobody has something to show', () => {
-		expect(draw('')).toEqual(['........', '........']);
+	it('comes back when what went on is over', () => {
+		expect(draw('lbV')).not.toEqual(home);
+		expect(draw('lb')).toEqual(home);
 	});
 });
 
