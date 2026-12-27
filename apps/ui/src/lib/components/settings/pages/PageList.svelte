@@ -1,21 +1,14 @@
 <script lang="ts">
-	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Pencil from '@lucide/svelte/icons/pencil';
-	import Plus from '@lucide/svelte/icons/plus';
-	import Trash from '@lucide/svelte/icons/trash';
 	import { goto } from '$app/navigation';
-	import { flip } from 'svelte/animate';
-	import { quintOut } from 'svelte/easing';
-	import { prefersReducedMotion } from 'svelte/motion';
 	import { turnPage } from '#lib/components/edge/turn-page.ts';
 	import PageHeader from '#lib/components/settings/PageHeader.svelte';
-	import { tabGlide } from '#lib/components/settings/tab-glide.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import ClosedPreview from './ClosedPreview.svelte';
 	import GridPreview from './GridPreview.svelte';
+	import PageTabs from './PageTabs.svelte';
 	import PreviewItem from './PreviewItem.svelte';
 
 	/** The tabs of the pages in the page set of the context, with a preview of the open page. */
@@ -60,91 +53,23 @@
 		transition: set.transition.current,
 		gap: TURN_GAP_PX
 	});
-
-	const glide = tabGlide(() => shown?.id);
 </script>
 
 <PageHeader {title} {description} />
 
 {#if shown}
 	<Tabs.Root bind:value={() => shown.id, open}>
-		<!-- One row with the tabs in screen order, then the actions of the open page. The tabs wrap
-		     if they do not fit. -->
-		<div class="flex flex-wrap items-center gap-2">
-			<Tabs.List class="max-w-full flex-wrap justify-start">
-				{#each pages as page (page.id)}
-					<div
-						class="relative flex min-w-0"
-						animate:flip={{ duration: prefersReducedMotion.current ? 0 : 350, easing: quintOut }}
-					>
-						<!-- The look of the open tab, in its own element so that it can glide between tabs. -->
-						{#if page.id === shown.id}
-							<span
-								{@attach glide}
-								class="pointer-events-none absolute top-0 left-0 size-full rounded-md border border-transparent bg-background shadow-sm dark:border-input dark:bg-input/30"
-							></span>
-						{/if}
-						<Tabs.Trigger
-							value={page.id}
-							title={page.name}
-							class="relative max-w-48 min-w-0 data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent"
-						>
-							<span class="truncate">{page.name}</span>
-						</Tabs.Trigger>
-					</div>
-				{/each}
-			</Tabs.List>
+		<PageTabs {shown} onadd={addAndEdit} onremove={remove}>
 			<Button
 				size="icon-sm"
 				variant="ghost"
-				aria-label="Add page"
-				title="Add page"
-				onclick={addAndEdit}
+				aria-label="Edit"
+				title="Edit"
+				href="{set.href}/{shown.id}"
 			>
-				<Plus />
+				<Pencil />
 			</Button>
-			<div class="ml-auto flex gap-1">
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="Move left"
-					title="Move left"
-					disabled={index === 0}
-					onclick={() => set.movePage(shown.id, -1)}
-				>
-					<ChevronLeft />
-				</Button>
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="Move right"
-					title="Move right"
-					disabled={index === pages.length - 1}
-					onclick={() => set.movePage(shown.id, 1)}
-				>
-					<ChevronRight />
-				</Button>
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="Edit"
-					title="Edit"
-					href="{set.href}/{shown.id}"
-				>
-					<Pencil />
-				</Button>
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="Delete"
-					title="Delete"
-					disabled={pages.length === 1}
-					onclick={() => remove(shown.id)}
-				>
-					<Trash />
-				</Button>
-			</div>
-		</div>
+		</PageTabs>
 		<Tabs.Content value={shown.id}>
 			<!-- Pages pass each other in one cell, which clips them but not the focus ring of the
 			     preview. The key is the page, so its widgets come and go with it. They only scale in

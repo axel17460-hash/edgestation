@@ -1,11 +1,15 @@
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import type { EdgeNow } from '#lib/programs/now.ts';
 import type { BannedWidget } from '#lib/widgets/types.ts';
 
 const EDGE = 'edge';
 const AMBIENT = 'ambient';
 const RELOAD = 'widgets:reload';
 const SHOW_PAGE = 'pages:show';
+const SETTINGS = 'settings';
+const NOW = 'pages:now';
+const ASK_NOW = 'pages:ask-now';
 
 /**
  * Returns the function that stops the listener of `listening`. Tauri starts a listener
@@ -46,6 +50,24 @@ export const showPageOnAmbient = (id: string) => emitTo(AMBIENT, SHOW_PAGE, id);
  */
 export const onShowPageRequest = (fn: (id: string) => void) =>
 	cleanupOf(getCurrentWebviewWindow().listen<string>(SHOW_PAGE, (event) => fn(event.payload)));
+
+/** Tells the settings window what the Edge shows. It has no window while closed. */
+export const sendEdgeNow = (now: EdgeNow) => emitTo(SETTINGS, NOW, now);
+
+/** Receives `askEdgeNow` in the Edge window. Returns the function that stops the listener. */
+export const onEdgeNowRequest = (fn: () => void) =>
+	cleanupOf(getCurrentWebviewWindow().listen(ASK_NOW, fn));
+
+/**
+ * Calls `fn` in the settings window with what the Edge shows, first at once and then at each
+ * change. Returns the function that stops the listener.
+ */
+export function watchEdgeNow(fn: (now: EdgeNow) => void) {
+	const listening = getCurrentWebviewWindow().listen<EdgeNow>(NOW, (event) => fn(event.payload));
+	// Listen first, because the Edge answers at once.
+	listening.then(() => emitTo(EDGE, ASK_NOW)).catch(console.error);
+	return cleanupOf(listening);
+}
 
 /**
  * Calls `fn` with the ids of the widgets that the marketplace installed, updated or removed. The

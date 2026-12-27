@@ -10,6 +10,7 @@
 	import ProgramPages from '#lib/components/edge/ProgramPages.svelte';
 	import UpdatePrompt from '#lib/components/edge/UpdatePrompt.svelte';
 	import { setGlassCards } from '#lib/glass/cards.ts';
+	import { tellEverything, tellOpen } from '#lib/programs/now.ts';
 	import { resolveShortcuts, type ShortcutAction } from '#lib/shortcuts/actions.ts';
 	import {
 		backgroundBlur,
@@ -30,7 +31,7 @@
 	} from '#lib/state/settings.svelte.ts';
 	import { widgetGlassStyle } from '#lib/theme/background.ts';
 	import { bringEdgeToFront, placeEdgeWindow, setEdgeVisible } from '#lib/tauri/edge-window.ts';
-	import { onReloadRequest, onShowPageRequest } from '#lib/tauri/events.ts';
+	import { onEdgeNowRequest, onReloadRequest, onShowPageRequest } from '#lib/tauri/events.ts';
 	import { giveMouseBackAfterTouch } from '#lib/tauri/cursor.ts';
 	import { lendFocusToTextFields } from '#lib/tauri/focus.ts';
 	import { watchFullscreenApp } from '#lib/tauri/fullscreen.ts';
@@ -100,6 +101,9 @@
 	$effect(() => onShowPageRequest((id) => carousel.show(id)));
 
 	let openPage = $state(0);
+	// Settings shows the page that is open here, as it is now.
+	$effect(() => onEdgeNowRequest(tellEverything));
+	$effect(() => tellOpen(pages.current[openPage]?.id));
 
 	// `undefined` until the host sends the first state.
 	let fullscreen = $state<boolean>();

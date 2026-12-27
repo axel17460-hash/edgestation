@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { scale } from 'svelte/transition';
@@ -8,6 +9,7 @@
 
 	let {
 		widget,
+		label,
 		rect,
 		invalid = false,
 		lifted = false,
@@ -16,6 +18,8 @@
 		...rest
 	}: HTMLAttributes<HTMLDivElement> & {
 		widget: string;
+		/** What shows on it. The default is the name of the widget. */
+		label?: Snippet;
 		rect: Rect;
 		invalid?: boolean;
 		/** Drawn above the others with a shadow, for example during a drag. */
@@ -65,6 +69,6 @@
 	style={area}
 	{...rest}
 >
-	{widgetName(widget)}
+	{#if label}{@render label()}{:else}{widgetName(widget)}{/if}
 	{@render children?.()}
 </div>

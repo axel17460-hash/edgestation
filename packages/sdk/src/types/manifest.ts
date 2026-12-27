@@ -27,6 +27,11 @@ export interface WidgetAdapt {
 	replaces?: string[];
 	/** Set it to `media` when the widget has something to show only while music or a video plays. */
 	live?: 'media';
+	/**
+	 * What goes on while the widget has something to show, in a word or two, such as `Discord call`.
+	 * Settings names it so. The default is the name of the widget.
+	 */
+	when?: string;
 }
 
 /**

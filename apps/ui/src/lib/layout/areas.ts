@@ -148,6 +148,55 @@ export const showWhenBusy = (page: Page, id: string): Page => ({
 	})
 });
 
+/** Moves what the user set by hand for placement `from` to placement `to`. */
+function moveSpace(page: Page, from: string, to: string): Page {
+	const { [from]: space, ...others } = page.spaces ?? {};
+	return space ? { ...page, spaces: { ...others, [to]: space } } : page;
+}
+
+/**
+ * Lets another widget show in the place of placement `id` while `program` runs. The user picks that
+ * widget later. The place becomes an area with the id `areaId`, if it is none yet, and its widget
+ * shows there the rest of the time. That one keeps its placement id, and so its settings and data.
+ */
+export function addProgram(
+	page: Page,
+	id: string,
+	program: NonNullable<AreaWidget['program']>,
+	areaId = newId()
+): Page {
+	const item = page.items.find((item) => item.id === id);
+	if (!item) return page;
+	if (isArea(item)) return setAreaWidget(page, id, '', { program });
+	const { above, below, ...widget } = item;
+	const { x, y, w, h } = item;
+	const area: Placement = {
+		...{ id: areaId, widget: AREA, x, y, w, h, contexts: [widget] },
+		...(above && { above }),
+		...(below && { below })
+	};
+	const items = page.items.map((other) => (other === item ? area : other));
+	return setAreaWidget(moveSpace({ ...page, items }, id, areaId), areaId, '', { program });
+}
+
+/**
+ * Makes area `id` a widget like the others again, if only the one for the rest of the time is
+ * left. Another area stays as it is.
+ */
+export function withoutArea(page: Page, id: string): Page {
+	const area = page.items.find((item) => item.id === id);
+	const only = area?.contexts?.length === 1 ? area.contexts[0] : undefined;
+	if (!area || !only?.widget || !isUsual(only)) return page;
+	const { x, y, w, h, above, below } = area;
+	const widget: Placement = {
+		...{ ...only, x, y, w, h },
+		...(above && { above }),
+		...(below && { below })
+	};
+	const items = page.items.map((item) => (item === area ? widget : item));
+	return moveSpace({ ...page, items }, id, only.id);
+}
+
 /**
  * The widgets on one side of `area` that can fill it: together they are as long as that side, and
  * none sticks out. The left side goes first, then the right, the top and the bottom. Each comes

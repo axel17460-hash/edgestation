@@ -64,6 +64,7 @@ A page of the Edge is as the user made it, until a widget needs room that it doe
 - `arrives`: `true` when it can come to a page by itself while it has something to show. It stays away until it calls `api.idle`.
 - `replaces`: the ids of the widgets it stands in for meanwhile. It gets their settings of the same name.
 - `live`: `media` when it has something to show only while something plays. The app follows that, so the widget needs no `api.idle`.
+- `when`: what goes on while it has something to show, in a word or two, such as `Discord call`. Settings names it so. Defaults to the name of the widget.
 
 ## Settings
 

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import { adapt, guestsOf, traitsOf, type Unit } from '#lib/layout/adapt.ts';
+	import { guestsOf } from '#lib/layout/adapt.ts';
 	import { isArea, shareSpace, shownIn } from '#lib/layout/areas.ts';
 	import { gridStyle, XENEON_EDGE } from '#lib/layout/grid.ts';
 	import { lockOf, setShown, toggleLock } from '#lib/layout/lock.svelte.ts';
+	import { pictureCols, placesOf, viewOf, wanted } from '#lib/layout/plan.ts';
 	import { Steady } from '#lib/layout/steady.ts';
-	import type { AreaWidget, Page, Placement } from '#lib/layout/types.ts';
+	import type { Page, Placement } from '#lib/layout/types.ts';
+	import { tellPage } from '#lib/programs/now.ts';
 	import { openPrograms } from '#lib/programs/open.svelte.ts';
 	import { createPause } from '#lib/widgets/api/timers.ts';
 	import { isBusy, isIdle } from '#lib/widgets/idle.svelte.ts';
@@ -19,12 +21,15 @@
 	let {
 		page,
 		paused,
-		adapts = false
+		adapts = false,
+		tellsNow = false
 	}: {
 		page: Page;
 		paused: boolean;
 		/** Shares the space by what the user does (see `adapt.ts`). */
 		adapts?: boolean;
+		/** Tells Settings what the page shows. */
+		tellsNow?: boolean;
 	} = $props();
 
 	// Create it once, with the page state at mount. A pause or a resume never mounts the widgets
@@ -40,16 +45,12 @@
 		if (!paused) started = true;
 	});
 
-	/** The space around and between the widgets, as `p-3` and `gap-3` below. */
-	const GAP = 12;
 	let section = $state<HTMLElement>();
 	let width = $state(0);
 	let height = $state(0);
-	/** The number of columns that a picture as high as the page fills. */
 	function colsFor(ratio: number) {
 		const [w, h] = width && height ? [width, height] : [XENEON_EDGE.width, XENEON_EDGE.height];
-		const col = (w - GAP) / page.cols;
-		return Math.min(page.cols, Math.max(1, Math.round(((h - 2 * GAP) * ratio + GAP) / col)));
+		return pictureCols(page, ratio, w, h);
 	}
 
 	/** The widget that each area shows now, by the id of the area. */
@@ -93,14 +94,7 @@
 		return isBusy(item.id) ? true : isIdle(item.id) ? false : undefined;
 	}
 	/** The ids of the widgets that show, as `steady` gets them. */
-	const wanted = $derived.by(() => {
-		if (!adapts) return new Set<string>();
-		const own = page.items.filter((item) => {
-			const shown = widgetOf(item);
-			return shown && (page.spaces?.[item.id] === 'keep' || news(shown) !== false);
-		});
-		return new Set([...own, ...guests.filter(news)].map(({ id }) => id));
-	});
+	const wantedNow = $derived(adapts ? wanted(page, guests, { widgetOf, news }) : new Set<string>());
 
 	/** When each widget came in or was last touched, by id. The latest goes first. */
 	const used = new Map<string, number>();
@@ -130,7 +124,7 @@
 			}
 		);
 		steady = mine;
-		untrack(() => mine.update(wanted));
+		untrack(() => mine.update(wantedNow));
 		const touch = (e: PointerEvent) => {
 			if (e.type === 'pointermove' && e.pointerType !== 'touch' && !e.buttons) return;
 			mine.touched();
@@ -156,7 +150,7 @@
 	});
 	$effect(() => {
 		void started;
-		steady?.update(wanted);
+		steady?.update(wantedNow);
 	});
 	$effect(() => {
 		if (adapts) setShown(page.id, live);
@@ -170,51 +164,19 @@
 		before = placed;
 	});
 
-	/** The areas with no widget to show. On a page that adapts, a new one waits for `live`. */
-	const empty = $derived(
-		new Set(
-			[...inArea]
-				.filter(([id, shown]) => !shown || (adapts && !live.has(id) && news(shown)))
-				.map(([id]) => id)
-		)
+	const shared = $derived(
+		shareSpace(page.items, new Set([...inArea].flatMap(([id, shown]) => (shown ? [] : [id]))))
 	);
-	const shared = $derived(shareSpace(page.items, empty));
 	/** The places of a page that adapts. */
-	const places = $derived.by(() => {
-		if (!adapts) return;
-		const came = guests.filter(({ id }) => live.has(id));
-		/** The widget of the user that a guest stands in for. */
-		const replaced = (guest: Placement) =>
-			page.items.find((item) => {
-				const shown = widgetOf(item);
-				return shown && adaptOf(guest)?.replaces?.includes(shown.widget);
-			});
-		const away = new Set(came.map((guest) => replaced(guest)?.id));
-		const units = everyone
-			.filter(({ id }) => live.has(id) && !away.has(id))
-			.map((item): Unit => {
-				const guest = came.includes(item);
-				const shown = widgetOf(item) ?? item;
-				const place = (guest && replaced(item)) || item;
-				// The widget of the program in use is in use too.
-				const inUse = shown !== item && !!(shown as AreaWidget).program;
-				return {
-					...traitsOf(manifests.get(shown.widget)),
-					id: item.id,
-					...{ x: place.x, y: place.y, w: place.w, h: place.h },
-					// One that has no more news is still here for a while, and does not shrink first.
-					live: news(shown) !== undefined,
-					rank: inUse ? Infinity : (ranks.get(item.id) ?? 0),
-					space: page.spaces?.[item.id],
-					guest: guest ? (place === item ? 'alone' : { for: place.id }) : undefined
-				};
-			});
-		return adapt(
-			page,
-			shared.filter(({ id }) => !empty.has(id)),
-			units,
-			colsFor
-		);
+	const places = $derived(
+		adapts ? placesOf(page, guests, manifests, { widgetOf, news, live, ranks }, colsFor) : undefined
+	);
+	// Settings shows what is on the Edge now.
+	$effect(() => {
+		if (tellsNow && started) {
+			const now = { widgetOf, news, ranks };
+			tellPage(page.id, viewOf(page, guests, places, now, openPrograms.current));
+		}
 	});
 	const items = $derived(
 		adapts ? everyone.map((item) => ({ ...item, ...places?.get(item.id) })) : shared

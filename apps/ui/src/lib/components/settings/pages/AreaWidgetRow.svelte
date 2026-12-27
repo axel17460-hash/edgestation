@@ -13,6 +13,7 @@
 		label,
 		context,
 		idle,
+		picking = false,
 		onpick,
 		onremove,
 		onsettings
@@ -22,12 +23,15 @@
 		context?: AreaWidget;
 		/** Lists only the widgets that tell when they have something to show. */
 		idle?: boolean;
+		/** Opens the list of widgets at once, for a program that the user just added. */
+		picking?: boolean;
 		onpick: (widget: string) => void;
 		onremove: () => void;
 		onsettings: (id: string) => void;
 	} = $props();
 
-	let open = $state(false);
+	// svelte-ignore state_referenced_locally
+	let open = $state(picking);
 	const configurable = $derived(
 		hasSettings(
 			installed.current.find((w) => w.id === context?.widget),
@@ -45,7 +49,7 @@
 		variant="outline"
 		{idle}
 		title={label}
-		description="Pick the widget that the area shows then."
+		description="Pick the widget that shows in this place then."
 		verb="Show"
 		onpick={(widget) => {
 			onpick(widget.id);

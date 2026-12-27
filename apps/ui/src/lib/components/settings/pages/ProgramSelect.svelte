@@ -3,13 +3,16 @@
 	import RefreshButton from '#lib/components/settings/controls/RefreshButton.svelte';
 	import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
-	import { listOpenPrograms, type OpenProgram } from '#lib/tauri/open-programs.ts';
+	import { ProgramList } from '#lib/programs/list.svelte.ts';
+	import type { OpenProgram } from '#lib/tauri/open-programs.ts';
 
 	let {
+		title = 'Add a program',
 		taken,
 		label = ({ name }) => name,
 		onpick
 	}: {
+		title?: string;
 		/** The files of the programs that the list leaves out, because they are picked already. */
 		taken: string[];
 		label?: (program: OpenProgram) => string;
@@ -17,44 +20,16 @@
 	} = $props();
 
 	const { pages } = getPageSet();
+	const list = new ProgramList(() => pages.current);
+	$effect(() => void list.read());
 
-	let open = $state.raw<OpenProgram[]>([]);
-	let reading = $state(false);
-	let error = $state<string>();
-
-	async function read() {
-		reading = true;
-		error = undefined;
-		try {
-			open = await listOpenPrograms();
-		} catch (e) {
-			error = `Couldn't list the open programs: ${e}`;
-		} finally {
-			reading = false;
-		}
-	}
-
-	$effect(() => void read());
-
-	/** The programs that the pages use already. The user can pick them again while they are closed. */
-	const used = $derived(
-		pages.current.flatMap((page) => [
-			...(page.programs ?? []),
-			...page.items.flatMap((item) => item.contexts?.flatMap(({ program }) => program ?? []) ?? [])
-		])
-	);
-	const programs = $derived.by(() => {
-		const seen = new Set(taken);
-		return [...open, ...used]
-			.filter(({ file }) => !seen.has(file) && seen.add(file))
-			.map(({ file, name }) => ({ file, name }));
-	});
+	const programs = $derived(list.without(taken));
 </script>
 
 <!-- The user opens a program, then comes back to this window to pick it. -->
-<svelte:window onfocus={read} />
+<svelte:window onfocus={list.read} />
 
-<SettingsRow label="Add a program" description="Open it first, then pick it here." {error}>
+<SettingsRow label={title} description="Open it first, then pick it here." error={list.error}>
 	<ChoiceSelect
 		choices={programs.map((program) => ({ value: program.file, label: label(program) }))}
 		value=""
@@ -64,5 +39,5 @@
 			if (program) onpick(program);
 		}}
 	/>
-	<RefreshButton label="Read the open programs again" busy={reading} onclick={read} />
+	<RefreshButton label="Read the open programs again" busy={list.reading} onclick={list.read} />
 </SettingsRow>
