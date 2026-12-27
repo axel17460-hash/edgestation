@@ -11,12 +11,9 @@
 </script>
 
 <script lang="ts">
-	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
-	import { pageAdapts } from '#lib/layout/adapt.ts';
-	import { showWhenBusy } from '#lib/layout/areas.ts';
 	import { setPlacementProfile, setPlacementSetting } from '#lib/layout/pages.ts';
 	import type { Page, Placement } from '#lib/layout/types.ts';
 	import { overlayScrollbars } from '#lib/scrollbars.ts';
@@ -31,7 +28,7 @@
 
 	/**
 	 * The settings of `item`, in a sheet that comes from the right of the window. The item can be
-	 * on the grid of `page` or be its closed widget. The sheet is closed while `item` is not set.
+	 * on the grid of `page`, show there at some moments or be its closed widget. The sheet is closed while `item` is not set.
 	 * `onclose` must call `commitSettings` first.
 	 */
 	let { page, item, onclose }: { page: Page; item?: Placement; onclose: () => void } = $props();
@@ -104,23 +101,6 @@
 			<div class="min-h-0 flex-1">
 				<div {@attach overlayScrollbars}>
 					<div class="grid gap-5 px-4 pt-2 pb-4">
-						{#if widget?.idle && !pageAdapts(page) && page.items.some((item) => item.id === current.id)}
-							<div class="grid gap-2">
-								<Label>When it has nothing to show</Label>
-								<Button
-									variant="outline"
-									onclick={() => {
-										onclose();
-										editPage(page.id, (p) => showWhenBusy(p, current.id));
-									}}
-								>
-									Give its space to the widget beside it
-								</Button>
-								<p class="text-xs text-muted-foreground">
-									Click its place on the page afterwards to pick another widget instead.
-								</p>
-							</div>
-						{/if}
 						{#if widget && usesWebview(widget)}
 							<div class="grid gap-2">
 								<Label>Profile</Label>

@@ -1,9 +1,9 @@
 import { lockedLayouts } from '#lib/state/settings.svelte.ts';
 
-/** The widgets that show now on each page that adapts, by page id. */
+/** The swaps that show now on each page, by page id. */
 const shown = new Map<string, ReadonlySet<string>>();
 
-/** Tells which widgets show on page `id`, for a lock that comes later. */
+/** Tells which swaps show on page `id`, for a lock that comes later. */
 export const setShown = (id: string, ids: ReadonlySet<string>) => void shown.set(id, ids);
 
 export const lockOf = (id: string): string[] | undefined => lockedLayouts.current[id];

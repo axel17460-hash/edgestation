@@ -14,21 +14,26 @@ export const allRead = () => Promise.all(reads).then(() => {});
 
 /**
  * A reactive settings value that the app saves to disk. All windows see the same value.
- * Do not change a value in place. Assign a new object to `current` to save it.
+ * Do not change a value in place. Assign a new object to `current` to save it. `upgrade` changes a
+ * value from an older version. It must give the same result each time.
  */
-export function persisted<T>(key: string, fallback: T): Persisted<T> {
+export function persisted<T>(
+	key: string,
+	fallback: T,
+	upgrade: (saved: T) => T = (saved) => saved
+): Persisted<T> {
 	let value = $state.raw(fallback);
 	// Each write from this window comes back as a change event. Ignore these echoes, or a slider
 	// jumps back when an older echo arives after a newer local value.
 	let echoes = 0;
 
 	const ready = settingsStore.get<T>(key).then((saved) => {
-		if (saved !== undefined) value = saved;
+		if (saved !== undefined) value = upgrade(saved);
 	});
 	reads.push(ready);
 	void settingsStore.onKeyChange<T>(key, (next) => {
 		if (echoes > 0) echoes--;
-		else value = next ?? fallback;
+		else value = next === undefined || next === null ? fallback : upgrade(next);
 	});
 
 	return {

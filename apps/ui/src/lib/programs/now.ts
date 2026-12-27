@@ -1,23 +1,22 @@
-import type { PageView } from '#lib/layout/plan.ts';
 import { sendEdgeNow } from '#lib/tauri/events.ts';
 
 /** What the Edge shows now. */
 export interface EdgeNow {
 	/** The id of the open page. */
 	open?: string;
-	/** Each page that showed since the Edge started, by id. */
-	pages: Record<string, PageView>;
+	/** The ids of the swaps that show on each page, by page id. */
+	swaps: Record<string, string[]>;
 }
 
 /** Only the Edge window fills it. */
-let now: EdgeNow = { pages: {} };
+let now: EdgeNow = { swaps: {} };
 
 /** Sends everything to the settings window, for example when it opens. */
 export const tellEverything = () => void sendEdgeNow(now).catch(console.error);
 
-export function tellPage(id: string, view: PageView) {
-	if (JSON.stringify(now.pages[id]) === JSON.stringify(view)) return;
-	now = { ...now, pages: { ...now.pages, [id]: view } };
+export function tellSwaps(page: string, ids: string[]) {
+	if ((now.swaps[page] ?? []).join() === ids.join()) return;
+	now = { ...now, swaps: { ...now.swaps, [page]: ids } };
 	tellEverything();
 }
 

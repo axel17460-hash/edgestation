@@ -1,15 +1,15 @@
 <!--
 	Turns the Edge to the page of a program when the program opens, and back when it closes (see
-	`Follower`). It also follows the programs that change a contextual area (see `Recent`).
+	`Follower`). It also follows the programs that change a page (see `Recent`).
 	For a program that asks first, a small card offers the page. The card leaves the rest of the Edge
 	free, so the user can ignore it.
 -->
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { areaPrograms } from '#lib/layout/areas.ts';
+	import { swapPrograms } from '#lib/layout/swaps.ts';
 	import type { Page } from '#lib/layout/types.ts';
 	import { Follower, type Offer } from '#lib/programs/follower.ts';
-	import { openPrograms } from '#lib/programs/open.svelte.ts';
+	import { frontProgram, openPrograms } from '#lib/programs/open.svelte.ts';
 	import { Recent } from '#lib/programs/recent.ts';
 	import { listWindows, stillRunning, watchFrontProgram } from '#lib/tauri/open-programs.ts';
 	import { overlay } from '#lib/widgets/webview/motion.ts';
@@ -43,11 +43,9 @@
 	});
 
 	const recent = new Recent((files) => (openPrograms.current = files));
-	const inAreas = $derived(new Set(areaPrograms(pages)));
+	const inSwaps = $derived(new Set(swapPrograms(pages)));
 
-	const linked = $derived(inAreas.size > 0 || pages.some((page) => page.programs?.length));
 	$effect(() => {
-		if (!linked) return;
 		let stop: (() => void) | undefined;
 		let ended = false;
 		// Programs can be open already, for example after a reload of the Edge.
@@ -57,7 +55,8 @@
 			.finally(() => {
 				if (ended) return;
 				stop = watchFrontProgram((program) => {
-					if (inAreas.has(program.file)) recent.front(program);
+					frontProgram.current = program;
+					if (inSwaps.has(program.file)) recent.front(program);
 					follower.front(program);
 				});
 			});
@@ -79,13 +78,13 @@
 		};
 	});
 
-	// A program can be open before the user adds it to an area, or before the Edge starts. The text
+	// A program can be open before the user picks it for a page, or before the Edge starts. The text
 	// changes only when the programs change, not at each edit of a page.
-	const files = $derived([...inAreas].sort().join('\n'));
+	const files = $derived([...inSwaps].sort().join('\n'));
 	$effect(() => {
 		if (!files) return;
 		listWindows()
-			.then((programs) => recent.add(programs.filter(({ file }) => inAreas.has(file))))
+			.then((programs) => recent.add(programs.filter(({ file }) => inSwaps.has(file))))
 			.catch(console.error);
 	});
 

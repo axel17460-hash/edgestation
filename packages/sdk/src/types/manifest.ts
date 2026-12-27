@@ -8,28 +8,28 @@ export type WidgetPermission =
 	'system' | 'media' | 'apps' | 'audio' | 'fetch' | 'webview' | 'video' | 'links';
 
 /**
- * How a widget takes part in a page that adapts to what the user does. All parts are optional. The
+ * How a widget takes part when a page changes by what goes on. All parts are optional. The
  * sizes are in cells of a page of 8 × 2 cells, the grid of a new page.
  */
 export interface WidgetAdapt {
 	/** The smallest size that is still useful. The default is half of `size`. */
 	least?: { w: number; h: number };
-	/** The size that the widget likes while it has news. The default is `size`. */
+	/** The size that the widget likes. Widgets share space by it. The default is `size`. */
 	best?: { w: number; h: number };
 	/** For a widget that is one picture: its width divided by its height, such as 1.778. */
 	ratio?: number;
 	/**
-	 * Set it to `true` when the widget can come to a page by itself, while it has something to show
-	 * (`api.idle(false)`). It stays away until it calls `api.idle`.
+	 * Set it to `true` when the Edge can offer the widget while it has something to show
+	 * (`api.idle(false)`). It runs out of view on each page, to tell that.
 	 */
 	arrives?: boolean;
-	/** The ids of the widgets that this one stands in for, while it has something to show. */
+	/** The ids of the widgets of the same program. A new placement gets their settings. */
 	replaces?: string[];
 	/** Set it to `media` when the widget has something to show only while music or a video plays. */
 	live?: 'media';
 	/**
-	 * What goes on while the widget has something to show, in a word or two, such as `Discord call`.
-	 * Settings names it so. The default is the name of the widget.
+	 * What goes on while the widget has something to show, as the end of a sentence that starts with
+	 * While, such as `you are on a Discord call`. The default is made of the name of the widget.
 	 */
 	when?: string;
 }
@@ -74,7 +74,7 @@ export interface WidgetManifest {
 	 * while they have something to show.
 	 */
 	idle?: boolean;
-	/** How the widget takes part when a page shares its space by what goes on. */
+	/** How the widget takes part when a page changes by what goes on. */
 	adapt?: WidgetAdapt;
 	/** The options that the user can set for each placement, in display order. */
 	settings?: WidgetSetting[];

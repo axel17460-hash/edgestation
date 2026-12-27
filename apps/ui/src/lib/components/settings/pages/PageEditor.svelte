@@ -62,7 +62,12 @@
 		{#if set.closed}
 			<h2 class="text-sm font-medium">Open</h2>
 		{/if}
-		<GridEditor {page} selected={editing?.id} onselect={toggle} ondragstart={close} />
+		<GridEditor
+			{page}
+			selected={editing ? [editing.id] : []}
+			onselect={toggle}
+			ondragstart={close}
+		/>
 		<p class="text-xs text-muted-foreground">
 			Changes show on {set.name} right away. Click a widget to change its settings, when it has some.
 			Drag it to move it, drag any of its corners to resize it. Hover it to remove it. A red widget does

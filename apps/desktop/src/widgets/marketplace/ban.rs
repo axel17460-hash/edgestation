@@ -114,12 +114,18 @@ fn drop_placements(pages: &mut Value, id: &str) -> Vec<String> {
     for page in pages.as_array_mut().into_iter().flatten() {
         let Some(items) = page.get_mut("items").and_then(Value::as_array_mut) else { continue };
         drop_from(items, id, &mut instances);
-        // A contextual area holds more placements, and so does a widget with others above or below.
+        // A widget can have others above or below it. An older version saved `contexts`.
         for item in items {
             for list in ["contexts", "above", "below"] {
                 if let Some(placements) = item.get_mut(list).and_then(Value::as_array_mut) {
                     drop_from(placements, id, &mut instances);
                 }
+            }
+        }
+        // Other widgets show only at some moments.
+        for swap in page.get_mut("swaps").and_then(Value::as_array_mut).into_iter().flatten() {
+            if let Some(puts) = swap.get_mut("puts").and_then(Value::as_array_mut) {
+                drop_from(puts, id, &mut instances);
             }
         }
     }
@@ -170,6 +176,14 @@ mod tests {
             "contexts": [{ "id": "b", "widget": "rogue" }, { "id": "c", "widget": "clock" }] }] }]);
         assert_eq!(drop_placements(&mut pages, "rogue"), ["b"]);
         assert_eq!(pages[0]["items"][0]["contexts"], json!([{ "id": "c", "widget": "clock" }]));
+    }
+
+    #[test]
+    fn drops_the_widget_from_a_swap() {
+        let mut pages = json!([{ "id": "p1", "items": [], "swaps": [{ "id": "s",
+            "puts": [{ "id": "b", "widget": "rogue" }, { "id": "c", "widget": "clock" }] }] }]);
+        assert_eq!(drop_placements(&mut pages, "rogue"), ["b"]);
+        assert_eq!(pages[0]["swaps"][0]["puts"], json!([{ "id": "c", "widget": "clock" }]));
     }
 
     #[test]
