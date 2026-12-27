@@ -8,20 +8,22 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Rect, Runtime, Window};
-use windows::Win32::Foundation::{HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VK_LBUTTON, keybd_event,
 };
+use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE,
     EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MOVESIZEEND,
     EVENT_SYSTEM_MOVESIZESTART, EnumWindows, GW_OWNER, GWL_EXSTYLE, GWL_STYLE, GetForegroundWindow,
     GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowThreadProcessId,
     HWND_TOPMOST, IsIconic, IsWindow, IsWindowVisible, OBJID_WINDOW, SET_WINDOW_POS_FLAGS,
-    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSENDCHANGING, SWP_NOSIZE,
-    SetForegroundWindow, SetWindowPos, WINEVENT_OUTOFCONTEXT, WS_EX_TOPMOST, WS_MAXIMIZEBOX,
+    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSENDCHANGING, SWP_NOSIZE, SWP_NOZORDER,
+    SetForegroundWindow, SetWindowPos, WINDOWPOS, WINEVENT_OUTOFCONTEXT, WM_NCDESTROY,
+    WM_WINDOWPOSCHANGED, WS_EX_TOPMOST, WS_MAXIMIZEBOX,
 };
 use windows::core::BOOL;
 
@@ -154,6 +156,10 @@ pub fn stop_soon<R: Runtime>(app: &AppHandle<R>) {
 }
 
 fn start(app: &AppHandle, edge: HWND) {
+    // It does nothing more if the window has it already.
+    if !unsafe { SetWindowSubclass(edge, Some(keep_below), KEEP_BELOW, 0) }.as_bool() {
+        eprintln!("could not watch the order of the Edge window");
+    }
     WATCH.with_borrow_mut(|watch| {
         let watch = watch.get_or_insert_with(|| Watch {
             app: app.clone(),
@@ -175,6 +181,7 @@ fn start(app: &AppHandle, edge: HWND) {
 
 fn stop() {
     if let Some(watch) = WATCH.take() {
+        let _ = unsafe { RemoveWindowSubclass(watch.edge, Some(keep_below), KEEP_BELOW) };
         watch.hooks.into_iter().for_each(unhook);
         if let Some(video) = watch.video {
             unhook(video.moves);
@@ -219,6 +226,42 @@ unsafe extern "system" fn on_event(
     if object == OBJID_WINDOW.0 && child == CHILDID_SELF as i32 {
         with_watch(|watch| watch.on_event(event, window));
     }
+}
+
+const KEEP_BELOW: usize = 2;
+
+/// Puts the video back on top each time that the Edge window comes above the other windows. It does
+/// that when it takes the keyboard, and at other times that no win event tells.
+unsafe extern "system" fn keep_below(
+    edge: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    let result = unsafe { DefSubclassProc(edge, message, wparam, lparam) };
+    match message {
+        WM_WINDOWPOSCHANGED => {
+            let flags = unsafe { (*(lparam.0 as *const WINDOWPOS)).flags };
+            if !flags.contains(SWP_NOZORDER) {
+                // Windows can send this during a call of this code, which has the watch then.
+                WATCH.with(|watch| {
+                    if let Ok(watch) = watch.try_borrow()
+                        && let Some(video) = watch.as_ref().and_then(|watch| watch.video.as_ref())
+                        && video.cell.is_some()
+                    {
+                        video.raise();
+                    }
+                });
+            }
+        }
+        WM_NCDESTROY => {
+            let _ = unsafe { RemoveWindowSubclass(edge, Some(keep_below), KEEP_BELOW) };
+        }
+        _ => {}
+    }
+    result
 }
 
 /// Runs `run` on the main thread after `wait`, if the watch is still on.
@@ -280,18 +323,12 @@ impl Watch {
     fn fronted(&mut self) {
         // The event can name a window that never comes to the front (see `fullscreen`).
         let front = unsafe { GetForegroundWindow() };
-        let on_edge = self.video.as_ref().filter(|video| video.cell.is_some());
-        if self.video.as_ref().is_some_and(|video| video.window == front) {
+        if let Some(video) = self.video.as_ref().filter(|video| video.window == front) {
             // A press on the video in the Edge took the keyboard from the app in front.
-            if on_edge.is_some() {
+            if video.cell.is_some() {
                 self.give_keyboard_back();
             }
-        } else if owner(front) == std::process::id() {
-            // The Edge comes above the video when it takes the keyboard for a text field.
-            if let Some(video) = on_edge {
-                video.raise();
-            }
-        } else if !front.is_invalid() {
+        } else if !front.is_invalid() && owner(front) != std::process::id() {
             self.front = Some(front);
         }
     }
