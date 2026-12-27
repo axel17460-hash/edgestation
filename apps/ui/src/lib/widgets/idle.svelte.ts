@@ -1,11 +1,15 @@
-import { SvelteSet } from 'svelte/reactivity';
+import { SvelteMap } from 'svelte/reactivity';
 
-const idle = new SvelteSet<string>();
+/** What each widget last told with `api.idle`, by placement id. */
+const told = new SvelteMap<string, boolean>();
 
 /** True if the widget of placement `id` has nothing to show now, as it told with `api.idle`. */
-export const isIdle = (id: string) => idle.has(id);
+export const isIdle = (id: string) => told.get(id) === true;
 
-export function setIdle(id: string, value: boolean) {
-	if (value) idle.add(id);
-	else idle.delete(id);
-}
+/** True if the widget of placement `id` told that it has something to show. */
+export const isBusy = (id: string) => told.get(id) === false;
+
+export const setIdle = (id: string, value: boolean | undefined) => {
+	if (value === undefined) told.delete(id);
+	else told.set(id, value);
+};

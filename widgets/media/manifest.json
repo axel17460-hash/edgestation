@@ -6,7 +6,13 @@
 	"author": "EdgeStation",
 	"main": "dist/main.js",
 	"icon": "icon.svg",
-	"size": { "w": 2, "h": 1 },
+	"size": {
+		"w": 2,
+		"h": 1
+	},
+	"adapt": {
+		"live": "media"
+	},
 	"ambient": true,
 	"permissions": ["media"]
 }

@@ -55,7 +55,7 @@ export function createWidgetApi(
 		};
 	};
 	const loading = createLoading(scope, showLoading);
-	scope.add(() => setIdle(instanceId, false));
+	scope.add(() => setIdle(instanceId, undefined));
 	// Throw the error again in a guard. It shows the error card if the widget is still there, also
 	// when a plain event listener made the call.
 	const report = scope.guard((error: unknown) => {

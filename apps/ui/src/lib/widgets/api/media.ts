@@ -13,7 +13,7 @@ const readers = Object.freeze({
 });
 
 /** The host sends this when a session opens, closes or changes, while a widget listens. */
-const changes = stream<null>('media:changed', 'media_watch');
+export const mediaChanges = stream<null>('media:changed', 'media_watch');
 
 /**
  * The `api.media` of one widget. Its listeners listen only while its page shows and the Edge is
@@ -24,4 +24,5 @@ export const createMediaApi = (
 	pause: Pause,
 	guard: Scope['guard'],
 	track: (stop: Cleanup) => Cleanup
-): MediaApi => Object.freeze({ ...readers, onChange: watchChanges(changes, pause, guard, track) });
+): MediaApi =>
+	Object.freeze({ ...readers, onChange: watchChanges(mediaChanges, pause, guard, track) });

@@ -3,6 +3,8 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
+	import Lock from '@lucide/svelte/icons/lock';
+	import LockOpen from '@lucide/svelte/icons/lock-open';
 	import { overlay } from '#lib/widgets/webview/motion.ts';
 
 	let {
@@ -13,6 +15,8 @@
 		vertical,
 		onselect,
 		onstep,
+		locked,
+		onlock,
 		open = $bindable(false)
 	}: {
 		count: number;
@@ -26,6 +30,10 @@
 		onselect: (index: number) => void;
 		/** Turns this many pages from the open page. After the last page comes the first. */
 		onstep: (by: number) => void;
+		/** True if the layout of the page is locked. Without it, the page has no lock. */
+		locked?: boolean;
+		/** Locks the layout, or lets it follow again. */
+		onlock?: () => void;
 		/** True while a dot is pressed. Then the bar and the big page name show. */
 		open?: boolean;
 	} = $props();
@@ -194,6 +202,18 @@
 		wheeled = 0;
 	}
 
+	/** What a tap on the lock did, for `FLASH_MS`. It shows in place of the page name. */
+	let said = $state<string>();
+	let saidTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => () => clearTimeout(saidTimer));
+
+	function lock() {
+		said = locked ? 'Layout follows you' : 'Layout locked';
+		clearTimeout(saidTimer);
+		saidTimer = setTimeout(() => (said = undefined), FLASH_MS);
+		onlock?.();
+	}
+
 	/** True for `FLASH_MS` after a page change. Not when the page first shows. */
 	let flashing = $state(false);
 	let first = true;
@@ -207,7 +227,7 @@
 		const timer = setTimeout(() => (flashing = false), FLASH_MS);
 		return () => clearTimeout(timer);
 	});
-	const label = $derived(open || flashing);
+	const label = $derived(open || flashing || !!said);
 </script>
 
 {#snippet arrow(Icon: typeof Back, way: number)}
@@ -234,7 +254,7 @@
 		style:transform="scale({label ? 1 : 0.8})"
 		aria-hidden="true"
 	>
-		{name}
+		{said ?? name}
 	</div>
 </div>
 
@@ -297,5 +317,22 @@
 			{@render arrow(Back, -1)}
 			{@render arrow(Next, 1)}
 		</div>
+		<!-- Beside the dots, so that they stay in the middle. A wide button, because it is low. -->
+		{#if locked !== undefined}
+			<button
+				class={[
+					'absolute grid place-items-center transition-opacity duration-150',
+					vertical ? 'top-full h-16 w-5' : 'left-full h-5 w-16',
+					locked ? 'text-primary' : 'text-muted-foreground/60',
+					open && 'opacity-0'
+				]}
+				aria-label="Lock the layout"
+				aria-pressed={locked}
+				onpointerdown={(e) => e.stopPropagation()}
+				onclick={lock}
+			>
+				{#if locked}<Lock class="size-3.5" />{:else}<LockOpen class="size-3.5" />{/if}
+			</button>
+		{/if}
 	</div>
 </nav>

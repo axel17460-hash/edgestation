@@ -189,6 +189,7 @@
 		pages={pages.current}
 		direction={pageDirection.current}
 		transition={pageTransition.current}
+		adapting
 		onturn={(index) => (openPage = index)}
 	/>
 	<ProgramPages

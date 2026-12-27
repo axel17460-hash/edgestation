@@ -16,7 +16,8 @@
 		item,
 		home,
 		paused,
-		started
+		started,
+		hidden = false
 	}: {
 		item: Placement;
 		/**
@@ -26,6 +27,8 @@
 		home?: Placement;
 		paused: boolean;
 		started: boolean;
+		/** Hides all of it, but keeps its widgets mounted. */
+		hidden?: boolean;
 	} = $props();
 
 	/** The same feel as a page turn (see PageCarousel). */
@@ -269,7 +272,7 @@
 	bind:this={root}
 	bind:clientHeight={height}
 	{@attach listen}
-	class="relative overflow-hidden rounded-xl"
+	class={['relative overflow-hidden rounded-xl', hidden && 'invisible']}
 	style={cellStyle(item)}
 >
 	{#each mounted as widget (widget.id)}
@@ -279,7 +282,7 @@
 			{widget}
 			{started}
 			paused={paused || !(here || beside || waiting.includes(widget.id))}
-			hidden={!here && !beside}
+			hidden={hidden || (!here && !beside)}
 			handle={hasHandle(widget.widget)}
 			y={here ? offset : beside ? offset + other!.side * (height + GAP) : height + GAP}
 			slide={dragging || !sliding ? 'none' : SNAP}

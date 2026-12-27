@@ -8,6 +8,28 @@ export type WidgetPermission =
 	'system' | 'media' | 'apps' | 'audio' | 'fetch' | 'webview' | 'video' | 'links';
 
 /**
+ * How a widget takes part in a page that adapts to what the user does. All parts are optional. The
+ * sizes are in cells of a page of 8 × 2 cells, the grid of a new page.
+ */
+export interface WidgetAdapt {
+	/** The smallest size that is still useful. The default is half of `size`. */
+	least?: { w: number; h: number };
+	/** The size that the widget likes while it has news. The default is `size`. */
+	best?: { w: number; h: number };
+	/** For a widget that is one picture: its width divided by its height, such as 1.778. */
+	ratio?: number;
+	/**
+	 * Set it to `true` when the widget can come to a page by itself, while it has something to show
+	 * (`api.idle(false)`). It stays away until it calls `api.idle`.
+	 */
+	arrives?: boolean;
+	/** The ids of the widgets that this one stands in for, while it has something to show. */
+	replaces?: string[];
+	/** Set it to `media` when the widget has something to show only while music or a video plays. */
+	live?: 'media';
+}
+
+/**
  * The contents of the `manifest.json` of a widget, as the host gives it to the widget in
  * `api.manifest`. The file does not contain `id`. The host sets `id` to the folder name of the
  * widget.
@@ -47,6 +69,8 @@ export interface WidgetManifest {
 	 * while they have something to show.
 	 */
 	idle?: boolean;
+	/** How the widget takes part when a page shares its space by what goes on. */
+	adapt?: WidgetAdapt;
 	/** The options that the user can set for each placement, in display order. */
 	settings?: WidgetSetting[];
 	/**
