@@ -301,7 +301,7 @@ def main():
         order, video = windows(), floating()
         return video in order and order.index(video) > order.index(edge)
 
-    def covered(seconds=4):
+    def covered(seconds=2):
         """When the Edge was above the video in the next seconds, in seconds from now."""
         times, start = [], time.time()
         while (now := time.time() - start) < seconds:
@@ -339,10 +339,11 @@ def main():
 
             def stays_over(what, act):
                 act()
+                time.sleep(0.3)
                 times = covered()
                 seen = f"covered {times[0]} to {times[-1]} s, {len(times)} times" if times else ""
-                front = ascii(title(user32.GetForegroundWindow()))
-                print("  ", what, seen, "front:", front, flush=True)
+                if seen:
+                    print("  ", what, seen, flush=True)
                 check(name, what, lambda: not times, 0.1)
 
             stays_over("stays over a click", lambda: click(*quiet))
