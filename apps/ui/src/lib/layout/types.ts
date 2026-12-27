@@ -28,6 +28,8 @@ export interface AreaWidget extends Placement {
 	program?: Pick<PageProgram, 'file' | 'name'>;
 	/** True if it shows while it has something to show, as it tells with `api.idle`. */
 	whenBusy?: true;
+	/** True if only a swipe up or down on the area shows it. */
+	swipe?: true;
 }
 
 /** A program that turns the Edge to a page when it opens. */

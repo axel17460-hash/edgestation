@@ -33,7 +33,7 @@ const asked = (rect: DOMRect) =>
  * error for rounded values.
  */
 function placeOver(target: HTMLElement) {
-	if (isMoving() || !target.checkVisibility({ visibilityProperty: true })) return null;
+	if (isMoving(target) || !target.checkVisibility({ visibilityProperty: true })) return null;
 	const rect = target.getBoundingClientRect();
 	const { left: x, top: y, right, bottom, width, height } = rect;
 	const inside = x >= -1 && y >= -1 && right <= innerWidth + 1 && bottom <= innerHeight + 1;

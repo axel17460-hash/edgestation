@@ -6,6 +6,7 @@
 	import { openPrograms } from '#lib/programs/open.svelte.ts';
 	import { isIdle } from '#lib/widgets/idle.svelte.ts';
 	import { layoutChanged } from '#lib/widgets/webview/motion.ts';
+	import ContextualArea from './ContextualArea.svelte';
 	import WidgetSlot from './WidgetSlot.svelte';
 
 	let { page, paused }: { page: Page; paused: boolean } = $props();
@@ -49,23 +50,7 @@
 >
 	{#each items as item (item.id)}
 		{#if isArea(item)}
-			<!-- The area shows one of its widgets, in its own cells. Without one, the cells stay empty. A
-			     widget that shows only while it has something to show stays mounted, to tell when. -->
-			{@const shown = inArea.get(item.id)}
-			{@const { x, y, w, h } = item}
-			{#each (item.contexts ?? []).filter((c) => c.whenBusy && c.widget) as context (context.id)}
-				<WidgetSlot
-					item={{ ...context, x, y, w, h }}
-					{pause}
-					{started}
-					hidden={context.id !== shown?.id}
-				/>
-			{/each}
-			{#if shown && !shown.whenBusy}
-				{#key shown.id}
-					<WidgetSlot item={{ ...shown, x, y, w, h }} {pause} {started} />
-				{/key}
-			{/if}
+			<ContextualArea area={item} shown={inArea.get(item.id)} {paused} {started} />
 		{:else}
 			<WidgetSlot {item} {pause} {started} />
 		{/if}

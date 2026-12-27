@@ -36,7 +36,11 @@ jobs:
         with:
           workspaces: apps/desktop
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --debug --no-bundle
+      # A version above every release. Else EdgeStation updates itself and closes during the test.
+      - run: |
+          echo '{ "version": "99.0.0" }' > apps/desktop/tauri.test.conf.json
+          pnpm tauri build --debug --no-bundle --config tauri.test.conf.json
+        shell: bash
       - run: python -u scripts/floating-video-test/run.py apps/desktop/target/debug/edgestation.exe
         timeout-minutes: 6
       - if: always()

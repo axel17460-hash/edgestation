@@ -15,7 +15,7 @@
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import * as Sheet from '#lib/components/ui/sheet/index.ts';
-	import { showWhenBusy } from '#lib/layout/areas.ts';
+	import { isArea, showWhenBusy, stackWidget } from '#lib/layout/areas.ts';
 	import { setPlacementProfile, setPlacementSetting } from '#lib/layout/pages.ts';
 	import type { Page, Placement } from '#lib/layout/types.ts';
 	import { overlayScrollbars } from '#lib/scrollbars.ts';
@@ -35,7 +35,8 @@
 	 */
 	let { page, item, onclose }: { page: Page; item?: Placement; onclose: () => void } = $props();
 
-	const { editPage } = getPageSet();
+	const set = getPageSet();
+	const { editPage } = set;
 
 	/** The choice value of the Default profile, which has no id. Profile ids are hex. */
 	const DEFAULT = 'default';
@@ -117,6 +118,23 @@
 								</Button>
 								<p class="text-xs text-muted-foreground">
 									Makes its place a contextual area, where you can pick another widget instead.
+								</p>
+							</div>
+						{/if}
+						{#if !set.closed && page.items.some((item) => item.id === current.id && !isArea(item))}
+							<div class="grid gap-2">
+								<Label>Other widgets in its place</Label>
+								<Button
+									variant="outline"
+									onclick={() => {
+										onclose();
+										editPage(page.id, (p) => stackWidget(p, current.id));
+									}}
+								>
+									Swipe up or down to other widgets
+								</Button>
+								<p class="text-xs text-muted-foreground">
+									Makes its place a contextual area. Add the other widgets below the page.
 								</p>
 							</div>
 						{/if}

@@ -14,7 +14,7 @@
 		item: Placement;
 		pause: Pause;
 		started: boolean;
-		/** Hides the card, but keeps the widget mounted. */
+		/** Hides the card, but keeps the widget mounted and at its size. */
 		hidden?: boolean;
 	} = $props();
 
@@ -27,7 +27,7 @@
 		if (glass?.on && !hidden) return glass.add(card);
 	}}
 	class={[
-		hidden && 'hidden',
+		hidden && 'invisible',
 		'overflow-hidden rounded-xl text-card-foreground contain-strict',
 		!glass?.on &&
 			'border bg-card/[var(--widget-opacity,100%)] [backdrop-filter:var(--widget-backdrop,none)]'

@@ -206,6 +206,8 @@ def main():
         screen(f"{browser}-{what.replace(' ', '-')}")
         if not good:
             failed.append(f"{browser}: {what}")
+        if app.poll() is not None:
+            raise SystemExit(f"EdgeStation stopped with code {app.returncode & 0xFFFFFFFF:#x}")
 
     def on_card():
         video = floating()

@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
 	AREA,
+	addSwipeWidget,
 	areaPrograms,
+	besideInStack,
+	changeSwipeWidget,
 	isArea,
 	newArea,
 	removeFromArea,
 	setAreaWidget,
 	shareSpace,
 	showWhenBusy,
+	stackOf,
+	stackWidget,
 	shownIn
 } from './areas';
 import { placementsOf, setPlacementSetting } from './pages';
@@ -139,5 +144,46 @@ describe('shareSpace', () => {
 		const items = [block('a', 0, 0, 2, 1), gap];
 		expect(rects(items)[0]).toEqual([0, 0, 2, 1]);
 		expect(rects([block('a', 0, 0, 2, 2), { ...gap, givesSpace: false }])[0]).toEqual([0, 0, 2, 2]);
+	});
+});
+
+describe('a stack to swipe through', () => {
+	const both = addSwipeWidget(addSwipeWidget(page, area.id, 'mixer'), area.id, 'todo');
+	const stack = stackOf(both.items[1], () => false);
+	const names = stack.map((c) => c.widget);
+
+	it('goes from the programs to the widgets that only a swipe shows', () => {
+		expect(names).toEqual(['wow-menu', 'jp-trad', 'media', 'mixer', 'todo']);
+	});
+	it('is a loop', () => {
+		expect(besideInStack(stack, stack[0].id, 1)?.widget).toBe('jp-trad');
+		expect(besideInStack(stack, stack[0].id, -1)?.widget).toBe('todo');
+		expect(besideInStack(stack, stack[4].id, 1)?.widget).toBe('wow-menu');
+		expect(besideInStack(stack.slice(0, 1), stack[0].id, 1)).toBeUndefined();
+	});
+	it('leaves out a widget that has nothing to show', () => {
+		const busy = setAreaWidget(both, area.id, 'voice', { whenBusy: true }).items[1];
+		expect(stackOf(busy, () => false).map((c) => c.widget)).toContain('voice');
+		expect(stackOf(busy, () => true).map((c) => c.widget)).toEqual(names);
+	});
+	it('shows its first widget when no other one is picked', () => {
+		const only = addSwipeWidget(bare, area.id, 'mixer').items[1];
+		expect(shownIn(only, [], () => false)?.widget).toBe('mixer');
+		expect(shownIn(both.items[1], [], () => false)?.widget).toBe('media');
+	});
+	it('changes one of two widgets that only a swipe shows', () => {
+		const next = changeSwipeWidget(both, area.id, stack[3].id, 'clock').items[1];
+		expect(next.contexts!.map((c) => c.widget)).toEqual([
+			...names.slice(2, 3),
+			'wow-menu',
+			'jp-trad',
+			'clock',
+			'todo'
+		]);
+	});
+	it('keeps the id of a widget whose place becomes an area', () => {
+		const place = stackWidget(empty, 'a').items[0];
+		expect(place).toMatchObject({ widget: AREA, x: 0, y: 0, w: 4, h: 2 });
+		expect(place.contexts).toEqual([empty.items[0]]);
 	});
 });
