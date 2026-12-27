@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	AREA,
 	addBeside,
+	addProgram,
 	areaPrograms,
 	isArea,
 	newArea,
@@ -11,7 +12,8 @@ import {
 	shareSpace,
 	showWhenBusy,
 	stackOf,
-	shownIn
+	shownIn,
+	withoutArea
 } from './areas';
 import { placementsOf, setPlacementSetting } from './pages';
 import type { Page } from './types';
@@ -200,5 +202,37 @@ describe('widgets above and below', () => {
 		const item = showWhenBusy(add(empty, 'a'), 'a').items[0];
 		expect(names(item)).toEqual(['mixer', 'clock', 'todo']);
 		expect(item.contexts![0]).not.toHaveProperty('above');
+	});
+});
+
+describe('addProgram', () => {
+	const own: Page = {
+		...empty,
+		items: [
+			{ ...empty.items[0], settings: { zone: 'x' }, below: [{ ...empty.items[0], id: 'b' }] }
+		],
+		spaces: { a: 'keep' }
+	};
+	const shared = addProgram(own, 'a', wow, 'new');
+
+	it('keeps the widget and its settings for the rest of the time', () => {
+		expect(shared.items).toHaveLength(1);
+		expect(shared.items[0]).toMatchObject({ id: 'new', widget: AREA, x: 0, w: 4, h: 2 });
+		expect(shared.items[0].contexts![0]).toMatchObject({ id: 'a', settings: { zone: 'x' } });
+		expect(shared.items[0].contexts![1]).toMatchObject({ widget: '', program: wow });
+		expect(shared.spaces).toEqual({ new: 'keep' });
+	});
+	it('adds to a place that has a program already', () => {
+		const both = addProgram(shared, 'new', jp);
+		expect(both.items[0].contexts!.map(({ program }) => program?.file)).toEqual([
+			undefined,
+			'wow.exe',
+			'jptrad.exe'
+		]);
+	});
+	it('gives the same page back when the last program goes', () => {
+		const context = shared.items[0].contexts![1].id;
+		expect(withoutArea(removeFromArea(shared, 'new', context), 'new')).toEqual(own);
+		expect(withoutArea(shared, 'new')).toBe(shared);
 	});
 });

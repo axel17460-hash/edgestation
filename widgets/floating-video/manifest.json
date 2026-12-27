@@ -12,7 +12,8 @@
 	},
 	"adapt": {
 		"ratio": 1.778,
-		"arrives": true
+		"arrives": true,
+		"when": "Video"
 	},
 	"idle": true,
 	"permissions": ["video"]

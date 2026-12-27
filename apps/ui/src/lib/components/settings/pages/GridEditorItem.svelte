@@ -1,9 +1,11 @@
 <script lang="ts">
 	import Settings from '@lucide/svelte/icons/settings';
 	import X from '@lucide/svelte/icons/x';
+	import { placeLabel } from '#lib/layout/explain.ts';
 	import type { Corner, DragMode } from '#lib/layout/grid.ts';
 	import type { Placement, Rect } from '#lib/layout/types.ts';
 	import { widgetName } from '#lib/widgets/installed.svelte.ts';
+	import PlaceLabel from './PlaceLabel.svelte';
 	import PreviewItem from './PreviewItem.svelte';
 
 	let {
@@ -27,7 +29,7 @@
 		onsettings?: () => void;
 	} = $props();
 
-	const name = $derived(widgetName(item.widget));
+	const { widget, name, note } = $derived(placeLabel(item, widgetName));
 
 	// For each corner: the name for screen readers, the handle position and cursor, and the
 	// bracket in the handle.
@@ -49,7 +51,13 @@
 	];
 </script>
 
+{#snippet label()}
+	<!-- One row has no room for the icon beside a + inside the widget. -->
+	<PlaceLabel {widget} {name} {note} small={rect.h === 1} />
+{/snippet}
+
 <PreviewItem
+	{label}
 	widget={item.widget}
 	{rect}
 	{invalid}

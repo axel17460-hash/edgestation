@@ -285,6 +285,7 @@
 				<GridPage
 					{page}
 					adapts={adapts(page)}
+					tellsNow={adapting}
 					paused={paused || (i !== active && i !== incoming)}
 				/>
 			</div>
