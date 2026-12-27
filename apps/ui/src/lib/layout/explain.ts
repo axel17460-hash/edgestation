@@ -100,4 +100,34 @@ export function whyOf(
 	return 'As in your layout.';
 }
 
+const listed = (names: string[]) =>
+	names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+
+/** Why `view` is not the layout that the user made. Not set while it is the same. */
+export function changeOf(
+	page: Page,
+	view: PageView,
+	manifests: ManifestsById,
+	name: Name
+): string | undefined {
+	const moved = page.items.some(({ id, x, y, w, h }) => {
+		const rect = view.places[id];
+		return !rect || rect.x !== x || rect.y !== y || rect.w !== w || rect.h !== h;
+	});
+	if (!moved) return;
+	const came = Object.keys(view.places).filter((id) => !page.items.some((item) => item.id === id));
+	if (came.length) {
+		return `The Edge looks different right now, to make room for ${listed(came.map((id) => name(view.widgets[id])))}.`;
+	}
+	const quiet = page.items
+		.filter(({ id }) => !view.places[id] && view.widgets[id])
+		.map(({ id }) => view.widgets[id])
+		.filter((id) => tells(manifests, id) && !view.news.includes(id));
+	if (quiet.length) {
+		const have = quiet.length > 1 ? 'have' : 'has';
+		return `The Edge looks different right now: ${listed(quiet.map(name))} ${have} nothing to show, so the others use the room.`;
+	}
+	return 'The Edge looks different right now, to make room for what goes on.';
+}
+
 export const isGuest = (page: Page, item: Placement) => item.id === guestId(page, item.widget);

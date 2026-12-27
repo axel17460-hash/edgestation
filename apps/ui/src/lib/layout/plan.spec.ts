@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WidgetManifest } from '#lib/widgets/types.ts';
 import { AREA } from './areas';
-import { placeLabel, programsOf, tellersOf, whyOf } from './explain';
+import { changeOf, placeLabel, programsOf, tellersOf, whyOf } from './explain';
 import { pictureCols, simulate, type WhatIf } from './plan';
 import type { Page, Placement, Rect } from './types';
 
@@ -109,6 +109,17 @@ describe('the words', () => {
 		expect(why('call', view(['call']))).toBe(
 			'Here because it has something to show (Discord call).'
 		);
+	});
+	it('tell why the Edge does not look like the layout', () => {
+		const change = (v: ReturnType<typeof view>, of = page) => changeOf(of, v, manifests, name);
+		expect(change(view())).toBe(
+			'The Edge looks different right now: call and music have nothing to show, so the others use the room.'
+		);
+		expect(change(view(['video']))).toBe(
+			'The Edge looks different right now, to make room for video.'
+		);
+		const still = { ...page, adapts: false };
+		expect(change(view(['video'], [], still), still)).toBeUndefined();
 	});
 	it('list what can change the page', () => {
 		expect([...programsOf(page)]).toEqual([['wow.exe', 'World of Warcraft']]);

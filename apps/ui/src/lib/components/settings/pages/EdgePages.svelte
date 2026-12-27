@@ -10,10 +10,12 @@
 	import PageHeader from '#lib/components/settings/PageHeader.svelte';
 	import PageTurningSettings from '#lib/components/settings/PageTurningSettings.svelte';
 	import SegmentedControl from '#lib/components/settings/controls/SegmentedControl.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import { guestsOf, pageAdapts } from '#lib/layout/adapt.ts';
 	import {
+		changeOf,
 		isGuest,
 		placeLabel,
 		programsOf,
@@ -170,6 +172,8 @@
 		})
 	);
 
+	const change = $derived(live && changeOf(page, live, manifests, widgetName));
+
 	/* The widget that the user clicked. */
 
 	let selectedId = $state<string>();
@@ -302,6 +306,21 @@
 		<EdgePicture {page} items={everyone} view={shown} selected={selected?.id} onselect={select} />
 	</div>
 {:else}
+	{#if change}
+		<div
+			class="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-primary/10 px-4 py-2.5 text-sm"
+		>
+			<p class="min-w-0 flex-1">{change}</p>
+			<Button
+				variant="outline"
+				onclick={() => {
+					view = 'edge';
+					selectedId = undefined;
+					reset();
+				}}>See it</Button
+			>
+		</div>
+	{/if}
 	<div class="flex flex-wrap items-center gap-3">
 		<PageForm {page} />
 		<AddWidget {page} />
