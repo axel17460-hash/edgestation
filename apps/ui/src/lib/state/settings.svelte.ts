@@ -86,6 +86,8 @@ const GLASS_INTERVAL: GlassInterval = { active: 33, idle: 80 };
 
 export const edgeGlassInterval = persisted<GlassInterval>('edgeGlassInterval', GLASS_INTERVAL);
 export const pages = persisted<Page[]>('pages', DEFAULT_PAGES);
+/** The widgets that show on each page whose layout is locked, by page id (see `Steady`). */
+export const lockedLayouts = persisted<Record<string, string[]>>('lockedLayouts', {});
 export const pageDirection = persisted<PageDirection>('pageDirection', 'horizontal');
 export const pageTransition = persisted<PageTransition>('pageTransition', 'slide');
 export const display = persisted<DisplaySettings>('display', { monitor: null });

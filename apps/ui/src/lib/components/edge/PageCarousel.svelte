@@ -8,6 +8,8 @@
 		viewsPlaced
 	} from '#lib/widgets/webview/motion.ts';
 	import { tick } from 'svelte';
+	import { pageAdapts } from '#lib/layout/adapt.ts';
+	import { isLocked, toggleLock } from '#lib/layout/lock.svelte.ts';
 	import GridPage from './GridPage.svelte';
 	import PageDots from './PageDots.svelte';
 	import PageSwitcher from './PageSwitcher.svelte';
@@ -18,6 +20,7 @@
 		transition,
 		compact = false,
 		paused = false,
+		adapting = false,
 		onturn
 	}: {
 		pages: Page[];
@@ -27,6 +30,8 @@
 		compact?: boolean;
 		/** Pauses the widgets of every page, for example while Ambient is closed. */
 		paused?: boolean;
+		/** Lets pages share their space by what the user does (see `adapts`). */
+		adapting?: boolean;
 		/** Gets the index of the open page each time it changes. */
 		onturn?: (index: number) => void;
 	} = $props();
@@ -51,6 +56,7 @@
 	let index = $state(0);
 	const active = $derived(Math.min(index, pages.length - 1));
 	$effect(() => onturn?.(active));
+	const adapts = (page: Page) => adapting && pageAdapts(page);
 	const vertical = $derived(direction === 'vertical');
 	const fade = $derived(transition === 'fade');
 
@@ -276,11 +282,15 @@
 					? `opacity ${SNAP_MS}ms ${SNAP_EASING}, visibility ${SNAP_MS}ms`
 					: undefined}
 			>
-				<GridPage {page} paused={paused || (i !== active && i !== incoming)} />
+				<GridPage
+					{page}
+					adapts={adapts(page)}
+					paused={paused || (i !== active && i !== incoming)}
+				/>
 			</div>
 		{/each}
 	</div>
-	{#if pages.length > 1}
+	{#if pages.length > 1 || adapts(pages[active])}
 		<PageDots
 			bind:open={scrubbing}
 			count={pages.length}
@@ -290,6 +300,8 @@
 			{vertical}
 			onselect={(i) => go(() => i)}
 			onstep={turn}
+			locked={adapts(pages[active]) ? isLocked(pages[active].id) : undefined}
+			onlock={() => toggleLock(pages[active].id)}
 		/>
 	{/if}
 	<PageSwitcher bind:this={switcher} bind:open={finding} {pages} {active} onselect={goTo} />

@@ -46,6 +46,25 @@ Only `name` is required. `main` defaults to `main.js`. `size` is the default siz
 
 `minAppVersion` is the oldest EdgeStation the widget runs on, as `major.minor.patch`: the version whose `api` it uses. An older app shows the widget's error card, saying which version it needs, instead of loading it. The `0.1.0` above is only an example: with the SDK, use the SDK version you build with. `$schema` is only for editors: with the SDK installed, it points them at its schema, which checks the manifest and completes its fields as you type (EdgeStation ignores it).
 
+### Pages that follow the user
+
+A page of the Edge shares its space by what goes on. A widget with nothing to show (`api.idle(true)`) leaves, one that has something (`api.idle(false)`) gets the space it likes, and the others make room. `adapt` says how the widget takes part. All of it is optional, and sizes are in cells of an 8 × 2 page:
+
+```json
+"adapt": {
+	"least": { "w": 1, "h": 1 },
+	"best": { "w": 3, "h": 2 },
+	"arrives": true
+}
+```
+
+- `least`: the smallest size that is still useful. Defaults to half of `size`.
+- `best`: the size it likes while it has something to show. Defaults to `size`.
+- `ratio`: for a widget that is one picture, its width divided by its height.
+- `arrives`: `true` when it can come to a page by itself while it has something to show. It stays away until it calls `api.idle`.
+- `replaces`: the ids of the widgets it stands in for meanwhile. It gets their settings of the same name.
+- `live`: `media` when it has something to show only while something plays. The app follows that, so the widget needs no `api.idle`.
+
 ## Settings
 
 A widget can declare options that the user sets separately for each placement (Settings → Pages → click the widget). List them under `settings`, in the order they should appear:
@@ -137,7 +156,7 @@ The API is intentionally small for now; it will grow.
 | `scrollbars(el)`             | Gives the scrolling element `el` the app's overlay scrollbars instead of the native ones (see below). Returns a function that removes them.                                                                          |
 | `guard(fn)`                  | Wraps an event handler so an error in it shows the widget's error card.                                                                                                                                              |
 | `loading(task)`              | Shows that the widget is loading until the promise `task` settles: dots for the first load, a bar along the top of the card after that (see below). Returns `task`.                                                  |
-| `idle(value)`                | Tells if the widget has nothing to show now, so that a contextual area can hide it. Needs `"idle": true` in the manifest to be offered.                                                                              |
+| `idle(value)`                | Tells if the widget has nothing to show now, so that a contextual area, or a page that adapts, can hide it. Needs `"idle": true` in the manifest to be offered.                                                      |
 | `onDispose(fn)`              | Runs `fn` when the widget unmounts.                                                                                                                                                                                  |
 
 ### `api.system()`

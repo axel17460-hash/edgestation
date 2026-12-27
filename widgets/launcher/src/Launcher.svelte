@@ -1,6 +1,8 @@
 <script lang="ts" module>
 	/** The gap between and around the keys, as a fraction of the key side. */
 	const GAP = 0.12;
+	/** The smallest key that shows more apps, still large enough for a finger. */
+	const SMALLEST_PX = 72;
 	/** Icon sizes to ask the host for. With few sizes, a resize seldom loads the icons again. */
 	const ICON_SIZES = [32, 48, 64, 96, 128, 192, 256];
 
@@ -29,7 +31,6 @@
 	// svelte-ignore state_referenced_locally
 	const { api } = props;
 
-	const rows = Number(api.settings.rows);
 	const labels = api.settings.labels === 'show';
 	const editable = api.settings.editing === 'on';
 	// The icon sizes are in screen pixels, not CSS pixels.
@@ -50,12 +51,23 @@
 	 * the nearest fit. So the keys can get a little smaller to fill the width, with no wide
 	 * margins.
 	 */
-	const deck = $derived.by(() => {
-		if (!(width > 0 && height > 0)) return { side: 0, gap: 0, cols: 0, count: 0 };
+	function deckOf(rows: number) {
+		if (!(width > 0 && height > 0)) return { side: 0, gap: 0, rows, cols: 0, count: 0 };
 		const tallest = height / (rows + (rows + 1) * GAP);
 		const cols = Math.max(1, Math.round((width / tallest - GAP) / (1 + GAP)));
 		const side = Math.min(tallest, width / (cols + (cols + 1) * GAP));
-		return { side, gap: side * GAP, cols, count: rows * cols };
+		return { side, gap: side * GAP, rows, cols, count: rows * cols };
+	}
+	/** In a small cell, more rows of smaller keys show the apps that do not fit in the set rows. */
+	const deck = $derived.by(() => {
+		const apps = keys?.length ?? 0;
+		let deck = deckOf(Number(api.settings.rows));
+		while (deck.count && deck.count < apps) {
+			const next = deckOf(deck.rows + 1);
+			if (next.side < SMALLEST_PX) break;
+			deck = next;
+		}
+		return deck;
 	});
 	const slots = $derived(Array.from({ length: deck.count }, (_, i) => keys?.[i] ?? null));
 	const keyIcon = $derived(iconSize(deck.side * (labels ? 0.5 : 0.6) * dpr));
@@ -120,7 +132,17 @@
 	{#if editing !== undefined}
 		<Picker {api} {apps} {current} {typing} {listIcon} {appIcon} onpick={pick} onclose={close} />
 	{:else if keys}
-		<Deck {api} {deck} {rows} {slots} {labels} {editable} {keyIcon} {appIcon} onedit={edit} />
+		<Deck
+			{api}
+			{deck}
+			rows={deck.rows}
+			{slots}
+			{labels}
+			{editable}
+			{keyIcon}
+			{appIcon}
+			onedit={edit}
+		/>
 	{/if}
 </div>
 

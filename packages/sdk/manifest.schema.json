@@ -51,6 +51,39 @@
 			"type": "boolean",
 			"description": "true when the widget calls api.idle. Only these widgets can be set to show only while they have something to show."
 		},
+		"adapt": {
+			"type": "object",
+			"description": "How the widget takes part when a page shares its space by what goes on. The sizes are in cells of a page of 8 x 2 cells.",
+			"additionalProperties": false,
+			"properties": {
+				"least": {
+					"$ref": "#/properties/size",
+					"description": "The smallest size that is still useful. The default is half of size."
+				},
+				"best": {
+					"$ref": "#/properties/size",
+					"description": "The size that the widget likes while it has news. The default is size."
+				},
+				"ratio": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"description": "For a widget that is one picture: its width divided by its height, such as 1.778."
+				},
+				"arrives": {
+					"type": "boolean",
+					"description": "true when the widget can come to a page by itself, while it has something to show. It stays away until it calls api.idle."
+				},
+				"replaces": {
+					"type": "array",
+					"items": { "type": "string" },
+					"description": "The ids of the widgets that this one stands in for, while it has something to show."
+				},
+				"live": {
+					"const": "media",
+					"description": "media when the widget has something to show only while music or a video plays."
+				}
+			}
+		},
 		"permissions": {
 			"type": "array",
 			"description": "The parts of api the widget uses. The marketplace shows what each one allows before an install. A call to a part not listed here shows the error card. system also gives api.topPrograms. webview also gives the widget's settings a Profile choice.",

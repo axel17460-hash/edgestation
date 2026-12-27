@@ -19,7 +19,7 @@ export async function rescanWidgets() {
 
 export const openWidgetsFolder = () => invoke('widgets_open_dir').catch(console.error);
 
-/** The installed widgets. The scan starts on the first import, in the settings window only. */
+/** The installed widgets. The scan starts on the first import, in the windows that need the list. */
 export const installed = {
 	get current() {
 		return list;

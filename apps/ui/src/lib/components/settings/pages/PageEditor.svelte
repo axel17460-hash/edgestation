@@ -14,6 +14,7 @@
 	import ContextualArea from './ContextualArea.svelte';
 	import GridEditor from './GridEditor.svelte';
 	import PageForm from './PageForm.svelte';
+	import PageAdapts from './PageAdapts.svelte';
 	import PagePrograms from './PagePrograms.svelte';
 	import WidgetSettings, { commitSettings } from './WidgetSettings.svelte';
 
@@ -94,6 +95,7 @@
 	</div>
 	{#if !set.closed}
 		<div class="mt-8 grid gap-8">
+			<PageAdapts {page} />
 			{#each areas as area, i (area.id)}
 				<div id="area-{area.id}">
 					<ContextualArea

@@ -48,6 +48,15 @@ export interface PageProgram {
 	ask?: boolean;
 }
 
+/**
+ * How a widget takes part in a page that adapts, if the user does not leave it to the app:
+ * - `first`: before all others, and as large as it likes,
+ * - `keep`: always there, at the size that the user gave it,
+ * - `small`: never larger than it needs,
+ * - `never`: for a widget that comes by itself, it does not come.
+ */
+export type Space = 'first' | 'keep' | 'small' | 'never';
+
 /** One swipeable page of the Edge display, or of Ambient. */
 export interface Page {
 	id: string;
@@ -60,6 +69,13 @@ export interface Page {
 	 * rect is not used. Without it, closed Ambient is empty.
 	 */
 	closed?: Placement;
+	/**
+	 * Edge pages only. False if the page always keeps the layout of the user. Else it shares its
+	 * space by what goes on (see `adapt.ts`).
+	 */
+	adapts?: boolean;
+	/** What the user set by hand for widgets of a page that adapts, by placement id. */
+	spaces?: Record<string, Space>;
 	/** Edge pages only. The programs that open this page. A program is on one page at most. */
 	programs?: PageProgram[];
 }
