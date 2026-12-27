@@ -6,7 +6,7 @@
 	import { openPrograms } from '#lib/programs/open.svelte.ts';
 	import { isIdle } from '#lib/widgets/idle.svelte.ts';
 	import { layoutChanged } from '#lib/widgets/webview/motion.ts';
-	import ContextualArea from './ContextualArea.svelte';
+	import WidgetStack from './WidgetStack.svelte';
 	import WidgetSlot from './WidgetSlot.svelte';
 
 	let { page, paused }: { page: Page; paused: boolean } = $props();
@@ -49,8 +49,8 @@
 	aria-label={page.name}
 >
 	{#each items as item (item.id)}
-		{#if isArea(item)}
-			<ContextualArea area={item} shown={inArea.get(item.id)} {paused} {started} />
+		{#if isArea(item) || item.above?.length || item.below?.length}
+			<WidgetStack {item} home={isArea(item) ? inArea.get(item.id) : item} {paused} {started} />
 		{:else}
 			<WidgetSlot {item} {pause} {started} />
 		{/if}

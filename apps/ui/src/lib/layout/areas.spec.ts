@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
 	AREA,
-	addSwipeWidget,
+	addBeside,
 	areaPrograms,
-	besideInStack,
-	changeSwipeWidget,
 	isArea,
 	newArea,
+	removeBeside,
 	removeFromArea,
 	setAreaWidget,
 	shareSpace,
 	showWhenBusy,
 	stackOf,
-	stackWidget,
 	shownIn
 } from './areas';
 import { placementsOf, setPlacementSetting } from './pages';
@@ -147,43 +145,60 @@ describe('shareSpace', () => {
 	});
 });
 
-describe('a stack to swipe through', () => {
-	const both = addSwipeWidget(addSwipeWidget(page, area.id, 'mixer'), area.id, 'todo');
-	const stack = stackOf(both.items[1], () => false);
-	const names = stack.map((c) => c.widget);
+describe('widgets above and below', () => {
+	const add = (p: Page, id: string) =>
+		addBeside(addBeside(p, id, 'above', 'mixer'), id, 'below', 'todo');
+	const names = (item: Page['items'][0], home = shownIn(item, [], () => false)) =>
+		stackOf(item, home).map((c) => c.widget);
 
-	it('goes from the programs to the widgets that only a swipe shows', () => {
-		expect(names).toEqual(['wow-menu', 'jp-trad', 'media', 'mixer', 'todo']);
+	it('go around a widget, which keeps its place', () => {
+		const [item] = add(empty, 'a').items;
+		expect(item).toMatchObject(empty.items[0]);
+		expect(names(item, item)).toEqual(['mixer', 'clock', 'todo']);
 	});
-	it('is a loop', () => {
-		expect(besideInStack(stack, stack[0].id, 1)?.widget).toBe('jp-trad');
-		expect(besideInStack(stack, stack[0].id, -1)?.widget).toBe('todo');
-		expect(besideInStack(stack, stack[4].id, 1)?.widget).toBe('wow-menu');
-		expect(besideInStack(stack.slice(0, 1), stack[0].id, 1)).toBeUndefined();
+	it('go around the widget that an area shows', () => {
+		const item = add(page, area.id).items[1];
+		expect(names(item)).toEqual(['mixer', 'media', 'todo']);
+		expect(
+			names(
+				item,
+				shownIn(item, ['wow.exe'], () => false)
+			)
+		).toEqual(['mixer', 'wow-menu', 'todo']);
 	});
-	it('leaves out a widget that has nothing to show', () => {
-		const busy = setAreaWidget(both, area.id, 'voice', { whenBusy: true }).items[1];
-		expect(stackOf(busy, () => false).map((c) => c.widget)).toContain('voice');
-		expect(stackOf(busy, () => true).map((c) => c.widget)).toEqual(names);
+	it('leave out the widget that the area shows already', () => {
+		const item = addBeside(page, area.id, 'below', 'wow-menu').items[1];
+		expect(names(item)).toEqual(['media', 'wow-menu']);
+		expect(
+			names(
+				item,
+				shownIn(item, ['wow.exe'], () => false)
+			)
+		).toEqual(['wow-menu']);
 	});
-	it('shows its first widget when no other one is picked', () => {
-		const only = addSwipeWidget(bare, area.id, 'mixer').items[1];
-		expect(shownIn(only, [], () => false)?.widget).toBe('mixer');
-		expect(shownIn(both.items[1], [], () => false)?.widget).toBe('media');
+	it('show in an area that has no other widget', () => {
+		expect(names(add(bare, area.id).items[1])).toEqual(['mixer', 'todo']);
 	});
-	it('changes one of two widgets that only a swipe shows', () => {
-		const next = changeSwipeWidget(both, area.id, stack[3].id, 'clock').items[1];
-		expect(next.contexts!.map((c) => c.widget)).toEqual([
-			...names.slice(2, 3),
-			'wow-menu',
-			'jp-trad',
+	it('can be removed, and set up like any widget', () => {
+		const both = add(empty, 'a');
+		const id = both.items[0].above![0].id;
+		expect(names(setPlacementSetting(both, id, 'k', 'v').items[0], both.items[0])).toHaveLength(3);
+		expect(setPlacementSetting(both, id, 'k', 'v').items[0].above![0].settings).toEqual({ k: 'v' });
+		expect(placementsOf(both).map((item) => item.widget)).toEqual(['clock', 'mixer', 'todo']);
+		expect(placementsOf(removeBeside(both, 'a', id)).map((c) => c.widget)).toEqual([
 			'clock',
 			'todo'
 		]);
 	});
-	it('keeps the id of a widget whose place becomes an area', () => {
-		const place = stackWidget(empty, 'a').items[0];
-		expect(place).toMatchObject({ widget: AREA, x: 0, y: 0, w: 4, h: 2 });
-		expect(place.contexts).toEqual([empty.items[0]]);
+	it('keep the swipe widgets of 0.13.3, below the area', () => {
+		const swipe = { ...contexts[0], id: 's', widget: 'mixer', swipe: true as const };
+		const old = { ...page, items: [{ ...page.items[1], contexts: [...contexts, swipe] }] };
+		expect(names(old.items[0])).toEqual(['media', 'mixer']);
+		expect(names(removeBeside(old, area.id, 's').items[0])).toEqual(['media']);
+	});
+	it('stay when the widget shows only while it has something to show', () => {
+		const item = showWhenBusy(add(empty, 'a'), 'a').items[0];
+		expect(names(item)).toEqual(['mixer', 'clock', 'todo']);
+		expect(item.contexts![0]).not.toHaveProperty('above');
 	});
 });

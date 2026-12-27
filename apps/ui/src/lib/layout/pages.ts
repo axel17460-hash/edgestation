@@ -13,23 +13,33 @@ export const createPage = (name: string, { cols, rows }: GridSize): Page => ({
 
 /**
  * The placements of `page`: its closed widget first, if it has one, then its grid widgets. The
- * widgets of a contextual area come after the area.
+ * widgets of a contextual area come after the area, then the widgets above and below it.
  */
 export const placementsOf = (page: Page): Placement[] => [
 	...(page.closed ? [page.closed] : []),
-	...page.items.flatMap((item) => [item, ...(item.contexts ?? [])])
+	...page.items.flatMap((item) => [
+		item,
+		...(item.contexts ?? []),
+		...(item.above ?? []),
+		...(item.below ?? [])
+	])
 ];
 
 /** True if `page` shows widget `widget`, on its grid or as its closed widget. */
 export const showsWidget = (page: Page, widget: string) =>
 	placementsOf(page).some((item) => item.widget === widget);
 
-/** Changes each placment of `page` with `fn`, the closed widget and the ones in areas too. */
+/** Changes each placment of `page` with `fn`, also the closed widget and the ones in an area or a stack. */
 const mapPlacements = (page: Page, fn: (item: Placement) => Placement): Page => ({
 	...page,
 	items: page.items.map((item) => {
 		const next = fn(item);
-		return next.contexts ? { ...next, contexts: next.contexts.map(fn) } : next;
+		return {
+			...next,
+			...(next.contexts && { contexts: next.contexts.map(fn) }),
+			...(next.above && { above: next.above.map(fn) }),
+			...(next.below && { below: next.below.map(fn) })
+		};
 	}),
 	...(page.closed && { closed: fn(page.closed) })
 });

@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { AreaWidget } from '#lib/layout/types.ts';
+	import type { Placement } from '#lib/layout/types.ts';
 	import { createPause } from '#lib/widgets/api/timers.ts';
 	import WidgetSlot from './WidgetSlot.svelte';
 
-	/** One widget of a contextual area. It fills the area, and slides with a swipe. */
+	/** One widget of a stack. It fills the cells of the stack, and slides with a swipe. */
 	let {
-		context,
+		widget,
 		started,
 		paused,
 		hidden,
@@ -13,13 +13,13 @@
 		y,
 		slide
 	}: {
-		context: AreaWidget;
+		widget: Placement;
 		started: boolean;
 		/** Stops its timers, while the page or the widget is out of view. */
 		paused: boolean;
 		/** Hides the card, but keeps the widget mounted and at its size. */
 		hidden: boolean;
-		/** Leaves room on the right for the handle of the area. */
+		/** Leaves room on the right for the handle of the stack. */
 		handle: boolean;
 		/** The distance from its place in pixels, below 0 for above. */
 		y: number;
@@ -39,5 +39,5 @@
 	style:transform={y ? `translateY(${y}px)` : undefined}
 	style:transition={slide}
 >
-	<WidgetSlot item={{ ...context, x: 0, y: 0, w: 1, h: 1 }} {pause} {started} {hidden} />
+	<WidgetSlot item={{ ...widget, x: 0, y: 0, w: 1, h: 1 }} {pause} {started} {hidden} />
 </div>
