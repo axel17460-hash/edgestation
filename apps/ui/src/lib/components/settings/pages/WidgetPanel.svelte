@@ -57,9 +57,17 @@
 
 	const AUTO = 'auto';
 	const OWN = [
-		{ value: AUTO, label: 'Automatic', text: 'Comes, grows and makes room by itself' },
-		{ value: 'first', label: 'Goes first', text: 'As large as it likes, before the others' },
-		{ value: 'keep', label: 'Always there', text: 'At the size you gave it in My layout' },
+		{
+			value: AUTO,
+			label: 'Automatic',
+			text: 'In its place, and makes room when something needs it'
+		},
+		{
+			value: 'first',
+			label: 'Goes first',
+			text: 'Grows when it has something to show, before the others'
+		},
+		{ value: 'keep', label: 'Always there', text: 'Never makes room for something else' },
 		{ value: 'small', label: 'Stays small', text: 'Never larger than it needs' }
 	];
 	const GUEST = [

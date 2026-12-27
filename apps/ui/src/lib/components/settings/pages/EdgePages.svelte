@@ -188,9 +188,9 @@
 			? 'You set it to never come to this page.'
 			: guest
 				? 'Not in your layout. It comes by itself when it has something to show.'
-				: tellers.includes(item.widget)
-					? 'Its place while it has something to show.'
-					: 'Its place when nothing else needs the room.';
+				: page.spaces?.[item.id] === 'keep'
+					? 'Always in this place, because you set it to Always there.'
+					: 'Its place on the Edge, until something else needs the room.';
 	const select = (next: string) => (selectedId = selectedId === next ? undefined : next);
 
 	/** The widgets that are not in the picture. */

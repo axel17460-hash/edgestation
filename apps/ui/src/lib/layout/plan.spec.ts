@@ -65,12 +65,16 @@ const why = (id: string, v: ReturnType<typeof view>, of = page) =>
 	);
 
 describe('what if', () => {
-	it('shows a page with nothing going on without those that have nothing to show', () => {
-		expect(shown()).toEqual({ keys: '0,0 2x2', words: '2,0 5x2', mixer: '7,0 1x2' });
+	it('is the layout of the user with nothing going on, or with a call that has a place there', () => {
+		const mine = {
+			...{ call: '0,0 2x2', music: '2,0 2x1', keys: '2,1 2x1', words: '4,0 3x2' },
+			mixer: '7,0 1x2'
+		};
+		expect(shown()).toEqual(mine);
+		expect(shown(['call'])).toEqual(mine);
 	});
 	it('changes nothing for a program that no widget is for', () => {
 		expect(shown(['call'], ['deadlock.exe'])).toEqual(shown(['call']));
-		expect(shown(['call'])).toMatchObject({ call: '0,0 2x2' });
 	});
 	it('keeps the usual words beside a video without subtitles', () => {
 		expect(shown(['video'])).toMatchObject({ video: '3,0 4x2', words: '0,0 3x2' });
@@ -104,17 +108,13 @@ describe('the words', () => {
 			'Here because World of Warcraft is open. The rest of the time, this place has mixer.'
 		);
 		expect(why('words', v)).toBe('subtitles took its place.');
-		expect(why('call', v)).toBe('Comes when it has something to show (Discord call).');
+		expect(why('call', v)).toBe('It made room until it has something to show (Discord call).');
 		expect(why('keys', v)).toBe('Smaller than in your layout, to make room for what goes on.');
-		expect(why('call', view(['call']))).toBe(
-			'Here because it has something to show (Discord call).'
-		);
+		expect(why('call', view(['call']))).toBe('It has something to show (Discord call).');
 	});
 	it('tell why the Edge does not look like the layout', () => {
 		const change = (v: ReturnType<typeof view>, of = page) => changeOf(of, v, manifests, name);
-		expect(change(view())).toBe(
-			'The Edge looks different right now: call and music have nothing to show, so the others use the room.'
-		);
+		expect(change(view())).toBeUndefined();
 		expect(change(view(['video']))).toBe(
 			'The Edge looks different right now, to make room for video.'
 		);

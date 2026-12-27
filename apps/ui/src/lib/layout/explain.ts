@@ -77,7 +77,7 @@ export function whyOf(
 		);
 		if (guest) return `${name(guest.widget)} took its place${when(guest.widget)}.`;
 		if (tells(manifests, widget) && !view.news.includes(widget)) {
-			return `Comes when it has something to show${when(widget)}.`;
+			return `It made room until it has something to show${when(widget)}.`;
 		}
 		return 'No room now. The widgets with something going on come first.';
 	}
@@ -90,9 +90,11 @@ export function whyOf(
 		return `Here because ${program.name} is open.${rest}`;
 	}
 	if (keeps) return 'Here because you set it to Always there.';
-	if (view.news.includes(widget)) return `Here because it has something to show${when(widget)}.`;
+	if (view.news.includes(widget)) {
+		return `${isGuest(page, item) ? 'Here because it' : 'It'} has something to show${when(widget)}.`;
+	}
 	if (view.idle.includes(widget) && pageAdapts(page)) {
-		return 'It has nothing more to show, so it leaves soon.';
+		return 'Nothing to show now. It keeps its place until something else needs the room.';
 	}
 	const size = rect.w * rect.h - item.w * item.h;
 	if (size < 0) return 'Smaller than in your layout, to make room for what goes on.';
@@ -118,14 +120,6 @@ export function changeOf(
 	const came = Object.keys(view.places).filter((id) => !page.items.some((item) => item.id === id));
 	if (came.length) {
 		return `The Edge looks different right now, to make room for ${listed(came.map((id) => name(view.widgets[id])))}.`;
-	}
-	const quiet = page.items
-		.filter(({ id }) => !view.places[id] && view.widgets[id])
-		.map(({ id }) => view.widgets[id])
-		.filter((id) => tells(manifests, id) && !view.news.includes(id));
-	if (quiet.length) {
-		const have = quiet.length > 1 ? 'have' : 'has';
-		return `The Edge looks different right now: ${listed(quiet.map(name))} ${have} nothing to show, so the others use the room.`;
 	}
 	return 'The Edge looks different right now, to make room for what goes on.';
 }

@@ -48,7 +48,7 @@ Only `name` is required. `main` defaults to `main.js`. `size` is the default siz
 
 ### Pages that follow the user
 
-A page of the Edge shares its space by what goes on. A widget with nothing to show (`api.idle(true)`) leaves, one that has something (`api.idle(false)`) gets the space it likes, and the others make room. `adapt` says how the widget takes part. All of it is optional, and sizes are in cells of an 8 × 2 page:
+A page of the Edge is as the user made it, until a widget needs room that it does not have there, for example a video that comes by itself. Then a widget with nothing to show (`api.idle(true)`) leaves, one that has something (`api.idle(false)`) gets the space it likes, and the others make room. `adapt` says how the widget takes part. All of it is optional, and sizes are in cells of an 8 × 2 page:
 
 ```json
 "adapt": {

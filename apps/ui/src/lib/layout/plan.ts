@@ -56,17 +56,32 @@ export const replacedBy = (
 	});
 
 /**
+ * The areas of a page that adapts with no widget to show, by id. An area whose widget has news
+ * waits for `live`.
+ */
+const emptyAreas = (page: Page, { widgetOf, news, live }: Happening) =>
+	new Set(
+		page.items
+			.filter(isArea)
+			.filter((area) => {
+				const shown = widgetOf(area);
+				return !shown || (!live.has(area.id) && news(shown));
+			})
+			.map(({ id }) => id)
+	);
+
+/**
  * The places of the widgets of a page that adapts, by id. A widget without a place does not show.
- * Not set if nothing has something to show: then the page is as the user made it.
  */
 export function placesOf(
 	page: Page,
 	guests: Placement[],
 	manifests: ManifestsById,
-	{ widgetOf, news, live, ranks }: Happening,
+	happening: Happening,
 	colsFor: (ratio: number) => number
-): Map<string, Rect> | undefined {
-	if (!live.size) return;
+): Map<string, Rect> {
+	const { widgetOf, news, live, ranks } = happening;
+	const empty = emptyAreas(page, happening);
 	const came = guests.filter(({ id }) => live.has(id));
 	const replaced = (guest: Placement) => replacedBy(page, guest, manifests, widgetOf);
 	const away = new Set(came.map((guest) => replaced(guest)?.id));
@@ -86,11 +101,11 @@ export function placesOf(
 				live: news(shown) !== undefined,
 				rank: inUse ? Infinity : (ranks.get(item.id) ?? 0),
 				space: page.spaces?.[item.id],
-				guest: guest ? (place === item ? 'alone' : 'stands-in') : undefined
+				guest: guest ? (place === item ? 'alone' : { for: place.id }) : undefined
 			};
 		});
-	const rects = adapt(page, page.items, units, colsFor);
-	return rects.size ? rects : undefined;
+	const items = shareSpace(page.items, empty).filter(({ id }) => !empty.has(id));
+	return adapt(page, items, units, colsFor);
 }
 
 /** What a page shows: the place and the widget of each item that shows, by item id. */
@@ -122,7 +137,7 @@ export function viewOf(
 		ranks: Object.fromEntries(ranks)
 	};
 	const empty = new Set(page.items.filter((item) => !widgetOf(item)).map(({ id }) => id));
-	const own = places ? page.items : shareSpace(page.items, pageAdapts(page) ? new Set() : empty);
+	const own = places ? page.items : shareSpace(page.items, empty);
 	for (const item of [...own, ...guests]) {
 		const shown = widgetOf(item);
 		if (!shown) continue;
@@ -171,6 +186,6 @@ export function simulate(
 		if (shown && news(shown)) ranks.set(item.id, Number.MAX_SAFE_INTEGER);
 	}
 	const happening = { widgetOf, news, live, ranks };
-	const places = placesOf(page, guests, manifests, happening, colsFor);
+	const places = adapts ? placesOf(page, guests, manifests, happening, colsFor) : undefined;
 	return viewOf(page, guests, places, { widgetOf, news, ranks: new Map() }, what.programs);
 }

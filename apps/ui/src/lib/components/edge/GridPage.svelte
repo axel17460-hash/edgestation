@@ -167,7 +167,7 @@
 	const shared = $derived(
 		shareSpace(page.items, new Set([...inArea].flatMap(([id, shown]) => (shown ? [] : [id]))))
 	);
-	/** The places of a page that adapts. With nothing to show, it is the page as the user made it. */
+	/** The places of a page that adapts. */
 	const places = $derived(
 		adapts ? placesOf(page, guests, manifests, { widgetOf, news, live, ranks }, colsFor) : undefined
 	);
@@ -182,8 +182,7 @@
 		adapts ? everyone.map((item) => ({ ...item, ...places?.get(item.id) })) : shared
 	);
 	// Those without a place stay mounted, to tell when they have something to show.
-	const isHidden = (id: string) =>
-		adapts && (places ? !places.has(id) : guests.some((guest) => guest.id === id));
+	const isHidden = (id: string) => !!places && !places.has(id);
 
 	// A widget that shows, hides or grows moves no page, so tell the native views. `live` changes in
 	// an effect, so the cards get their new places only after this one. The views measure them then.
