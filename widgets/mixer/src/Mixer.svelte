@@ -29,6 +29,10 @@
 	/** One button for each output device, which makes it the default. Show does not apply. */
 	const selector = channel === 'outputs';
 	const single = channel !== 'all' && !selector;
+	/** The program that plays the sound of web pages inside apps, such as EdgeStation itself. */
+	const WEB_VIEW = 'msedgewebview2.exe';
+	/** Whether the list of all channels leaves it out. It can still be the channel of a placement. */
+	const hidesWebView = api.settings.webView !== 'show';
 
 	/** `undefined` until the first read. */
 	let mixer = $state.raw<AudioMixer>();
@@ -55,6 +59,8 @@
 		fallback: app.path ? 'app' : 'bell',
 		live: app.active
 	});
+
+	const listed = (app: AudioApp) => !hidesWebView || app.program?.toLowerCase() !== WEB_VIEW;
 
 	const strips = $derived.by((): Strip[] => {
 		if (!mixer || selector) return [];
@@ -87,7 +93,7 @@
 				return [
 					...(master ? [master] : []),
 					...(buttons && mic ? [mic] : []),
-					...apps.map(appStrip)
+					...apps.filter(listed).map(appStrip)
 				];
 			case 'output':
 				return master ? [master] : missing('No sound output', 'speaker');

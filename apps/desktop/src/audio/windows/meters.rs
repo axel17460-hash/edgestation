@@ -78,8 +78,8 @@ unsafe fn meters() -> Result<Option<Meters>> {
         let devices = enumerator()?;
         let Some(output) = default(&devices, eRender, eConsole) else { return Ok(None) };
         let mut apps = Vec::new();
-        for (id, session) in sessions(&output)? {
-            apps.push((id, session.cast()?));
+        for session in sessions(&output)? {
+            apps.push((session.id, session.control.cast()?));
         }
         let input = match default(&devices, eCapture, eConsole) {
             Some(input) => Some(input.Activate(CLSCTX_ALL, None)?),

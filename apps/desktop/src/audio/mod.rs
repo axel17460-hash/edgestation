@@ -53,8 +53,9 @@ pub struct Device {
     muted: bool,
 }
 
-/// The sound of one app: all the sessions that the the Windows volume mixer shows as one. On
-/// Linux, all the streams of one executable on the default output.
+/// The sound of one app: all the sessions of one executable that have the same name. The Windows
+/// volume mixer can show them as more than one item. On Linux, all the streams of one executable on
+/// the default output.
 #[derive(Serialize)]
 pub struct App {
     /// Identifies the sessions of the app while it runs. The id is not the same after a restart.
@@ -70,7 +71,7 @@ pub struct App {
     /// restarts and updates. The path cannot, because an update can move the folder. It is
     /// `None` for System sounds.
     program: Option<String>,
-    /// From 0 to 1, as a fraction of the output volume.
+    /// From 0 to 1, as a fraction of the output volume. The loudest session counts.
     volume: f32,
     /// `true` if all the sessions of the app are muted.
     muted: bool,
