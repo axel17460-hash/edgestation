@@ -85,9 +85,10 @@
 		<GridEditor {page} selected={editing?.id} onselect={toggle} ondragstart={close} />
 		<p class="text-xs text-muted-foreground">
 			Changes show on {set.name} right away. Click a widget to change its settings, when it has some.
-			Drag it to move it, drag any of its corners to resize it. Hover it to remove it. A red widget does
-			not fit yet. It is not saved and does not show on {set.name} until you move or resize it onto free
-			cells.
+			Drag it to move it, drag any of its corners to resize it. Hover it to remove it. A + adds another
+			widget above or below it, in the same place on the screen: swipe on the Edge to see it. A red widget
+			does not fit yet. It is not saved and does not show on {set.name} until you move or resize it onto
+			free cells.
 		</p>
 		<WidgetSettings {page} item={editing} onclose={close} />
 	</div>

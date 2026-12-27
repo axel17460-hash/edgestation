@@ -32,7 +32,10 @@
 		surface?: WidgetSurface;
 		/** Lists only the widgets that tell when they have something to show. */
 		idle?: boolean;
-		/** The look of the button that opens the sheet. `children` is the content of the button. */
+		/**
+		 * The look of the button that opens the sheet. `children` is the content of the button.
+		 * Without it there is no button, and `open` opens the sheet.
+		 */
 		variant?: ButtonVariant;
 		title: string;
 		description: string;
@@ -42,7 +45,7 @@
 		sizes?: boolean;
 		/** Gets the widget that the user picks, and its row. Set `open` to false to close the sheet. */
 		onpick: (widget: InstalledWidget, row: HTMLElement) => void;
-		children: Snippet;
+		children?: Snippet;
 	} = $props();
 
 	let query = $state('');
@@ -66,10 +69,14 @@
 
 	function show(event: MouseEvent) {
 		touched = event instanceof PointerEvent && event.pointerType === 'touch';
-		query = '';
-		openedAt = performance.now();
 		open = true;
 	}
+
+	$effect.pre(() => {
+		if (!open) return;
+		query = '';
+		openedAt = performance.now();
+	});
 
 	// While the sheet opens, the rows come in from the right, one after another. Later, a row that
 	// matches the search again only fades and grows in.
@@ -80,7 +87,9 @@
 	}
 </script>
 
-<Button {variant} onclick={show}>{@render children()}</Button>
+{#if children}
+	<Button {variant} onclick={show}>{@render children()}</Button>
+{/if}
 
 <Sheet.Root bind:open>
 	<Sheet.Content

@@ -3,8 +3,7 @@
 	import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import {
-		addSwipeWidget,
-		changeSwipeWidget,
+		beside,
 		isUsual,
 		removeFromArea,
 		setAreaWidget,
@@ -15,7 +14,6 @@
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import AreaWidgetRow from './AreaWidgetRow.svelte';
 	import ProgramSelect from './ProgramSelect.svelte';
-	import WidgetPicker from './WidgetPicker.svelte';
 
 	/** The widgets of contextual area `area` on `page`, one for each program or time. */
 	let {
@@ -32,9 +30,6 @@
 	const other = $derived(contexts.find(isUsual));
 	const busy = $derived(contexts.find((context) => context.whenBusy));
 
-	const swipes = $derived(contexts.filter((context) => context.swipe));
-	let adding = $state(false);
-
 	const set = (widget: string, time?: AreaTime) =>
 		editPage(page.id, (p) => setAreaWidget(p, area.id, widget, time));
 	const remove = (id: string) => editPage(page.id, (p) => removeFromArea(p, area.id, id));
@@ -43,8 +38,7 @@
 {#snippet note()}
 	This part of the page changes with the program you use, and the rest stays. With several of these
 	programs open, the one you used last decides. A widget that has something to show, such as a call,
-	goes before them. Swipe up or down on the area to see its other widgets: a swipe up shows the next
-	one in this list. When the program changes, the area follows it again.
+	goes before them.
 {/snippet}
 
 <SettingsGroup {title} {note}>
@@ -72,35 +66,7 @@
 		onremove={() => other && remove(other.id)}
 		{onsettings}
 	/>
-	{#each swipes as context (context.id)}
-		<AreaWidgetRow
-			label="With a swipe"
-			{context}
-			onpick={(widget) =>
-				editPage(page.id, (p) => changeSwipeWidget(p, area.id, context.id, widget))}
-			onremove={() => remove(context.id)}
-			{onsettings}
-		/>
-	{/each}
-	<SettingsRow
-		label="Swipe to another widget"
-		description="It shows only when you swipe up or down on the area."
-	>
-		<WidgetPicker
-			bind:open={adding}
-			variant="outline"
-			title="Swipe to another widget"
-			description="Pick a widget to add below the others."
-			verb="Add"
-			onpick={(widget) => {
-				editPage(page.id, (p) => addSwipeWidget(p, area.id, widget.id));
-				adding = false;
-			}}
-		>
-			Add a widget
-		</WidgetPicker>
-	</SettingsRow>
-	{#if !other?.widget && !swipes.length}
+	{#if !other?.widget && !beside(area, 'below').length && !beside(area, 'above').length}
 		<SettingsRow
 			label="Give the space to the widget beside it"
 			description="While the area has nothing to show, the widget on its left grows into it. If that one does not fit, the one on another side does."

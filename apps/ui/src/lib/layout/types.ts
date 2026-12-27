@@ -18,6 +18,12 @@ export interface Placement extends Rect {
 	profile?: string;
 	/** Only for a contextual area (see `areas.ts`): the widgets that take turns in it. */
 	contexts?: AreaWidget[];
+	/**
+	 * The widgets above and below it. A swipe down shows the one above, and a swipe up the one below.
+	 * They fill its cells, so their rects are not used. The first one is the nearest.
+	 */
+	above?: Placement[];
+	below?: Placement[];
 	/** Only for a contextual area: a widget beside it fills its cells while it has none to show. */
 	givesSpace?: boolean;
 }
@@ -28,7 +34,7 @@ export interface AreaWidget extends Placement {
 	program?: Pick<PageProgram, 'file' | 'name'>;
 	/** True if it shows while it has something to show, as it tells with `api.idle`. */
 	whenBusy?: true;
-	/** True if only a swipe up or down on the area shows it. */
+	/** True for a widget that 0.13.3 added for a swipe. It counts as one of `below`. */
 	swipe?: true;
 }
 

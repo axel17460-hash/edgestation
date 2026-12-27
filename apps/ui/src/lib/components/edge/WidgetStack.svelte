@@ -1,27 +1,29 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import { besideInStack, stackOf } from '#lib/layout/areas.ts';
+	import { stackOf } from '#lib/layout/areas.ts';
 	import { cellStyle } from '#lib/layout/grid.ts';
-	import type { AreaWidget, Placement } from '#lib/layout/types.ts';
-	import { isIdle } from '#lib/widgets/idle.svelte.ts';
+	import type { Placement } from '#lib/layout/types.ts';
 	import { loadWidget } from '#lib/widgets/loader.ts';
 	import { aboutToMove, layoutChanged, setPartMoving } from '#lib/widgets/webview/motion.ts';
-	import AreaCard from './AreaCard.svelte';
+	import StackCard from './StackCard.svelte';
 	import { isFreeSwipe } from './swipe-start.ts';
 
 	/**
-	 * A part of a page that shows one of its widgets, in its own cells. A swipe up or down with one
-	 * finger shows the next or the previous one, until the area changes on its own.
+	 * A widget or a contextual area with other widgets above and below it, all in its cells. The one
+	 * below comes in with a swipe up of one finger, and the one above with a swipe down.
 	 */
 	let {
-		area,
-		shown,
+		item,
+		home,
 		paused,
 		started
 	}: {
-		area: Placement;
-		/** The widget that the programs in use ask for. Without one, the cells stay empty. */
-		shown?: AreaWidget;
+		item: Placement;
+		/**
+		 * The widget in the middle. For a contextual area, it is the one that the programs in use ask
+		 * for. Without one, the cells stay empty.
+		 */
+		home?: Placement;
 		paused: boolean;
 		started: boolean;
 	} = $props();
@@ -32,17 +34,19 @@
 	const SLOP_PX = 10;
 	const COMMIT_RATIO = 0.25;
 	const FLICK_PX_PER_MS = 0.4;
+	/** Past the first or the last widget, the card moves only this part of the finger travel. */
+	const END_RESISTANCE = 0.3;
 	/** The space between two cards that slide, as between two cards of the page. */
 	const GAP = 12;
 
 	let root: HTMLElement;
 	let height = $state(0);
 
-	const stack = $derived(stackOf(area, isIdle));
+	const stack = $derived(stackOf(item, home));
 	const stacked = $derived(stack.length > 1);
 	/** The widget that the user swiped to, by id. */
 	let picked = $state<string>();
-	const current = $derived((picked && stack.find(({ id }) => id === picked)) || shown);
+	const current = $derived((picked && stack.find(({ id }) => id === picked)) || home);
 	/**
 	 * The widgets to keep mounted out of view, by id. These are the ones that the user swiped away
 	 * from, so a swipe back is instant, and the ones that a swipe can bring now.
@@ -66,6 +70,8 @@
 	let other = $state.raw<{ id: string; side: number }>();
 	let offset = $state(0);
 	let dragging = $state(false);
+	/** True while the cards move into place after a swipe. */
+	let settling = $state(false);
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => () => clearTimeout(settle));
 
@@ -73,12 +79,12 @@
 		clearTimeout(settle);
 		touch = null;
 		other = undefined;
-		dragging = false;
+		dragging = settling = false;
 		offset = 0;
 	}
 
-	// The area follows the programs again when they ask for another widget.
-	const asked = $derived(shown?.id);
+	// A contextual area follows the programs again when they ask for another widget.
+	const asked = $derived(home?.id);
 	$effect.pre(() => {
 		void asked;
 		untrack(() => {
@@ -88,7 +94,7 @@
 		});
 	});
 
-	const sliding = $derived(!!other);
+	const sliding = $derived(!!other || dragging || settling);
 	$effect(() => {
 		setPartMoving(root, sliding);
 		return () => setPartMoving(root, false);
@@ -98,13 +104,18 @@
 		layoutChanged();
 	});
 
-	const mounted = $derived(
-		(area.contexts ?? []).filter(
-			({ id, widget, whenBusy }) =>
-				// A widget that shows only while it has something to show stays mounted, to tell when.
-				widget && (whenBusy || id === current?.id || id === other?.id || kept.includes(id))
-		)
+	/** The ids of the widgets that show only while they have something to show. */
+	const waiting = $derived(
+		(item.contexts ?? []).filter(({ widget, whenBusy }) => widget && whenBusy).map(({ id }) => id)
 	);
+	const mounted = $derived([
+		// These stay mounted, to tell when they have something to show.
+		...(item.contexts ?? []).filter(({ id }) => waiting.includes(id)),
+		...stack.filter(
+			({ id }) =>
+				!waiting.includes(id) && (id === current?.id || id === other?.id || kept.includes(id))
+		)
+	]);
 
 	/**
 	 * The widgets that a native view or a floating video covers. It takes every touch, so these
@@ -131,9 +142,13 @@
 
 	const keep = (ids: string[]) => (kept = [...new Set([...kept, ...ids])]);
 
+	/** The widget that is 1 place below the current one, or above it for -1. */
+	const neighbor = (side: number): Placement | undefined =>
+		stack[stack.findIndex(({ id }) => id === current?.id) + side];
+
 	/** Brings the widget on `side` into view, out of the view at that side. */
 	function bring(side: number) {
-		const next = current && besideInStack(stack, current.id, side);
+		const next = neighbor(side);
 		other = next && { id: next.id, side };
 	}
 
@@ -148,14 +163,18 @@
 			picked = id;
 		}
 		clearTimeout(settle);
-		settle = setTimeout(() => (other = undefined), SNAP_MS);
+		settling = true;
+		settle = setTimeout(() => {
+			other = undefined;
+			settling = false;
+		}, SNAP_MS);
 	}
 
-	/** Shows the next widget, for a tap on the handle. */
+	/** Shows the widget below, or above after the last one, for a tap on the handle. */
 	async function next() {
 		if (sliding) return;
 		dragging = true;
-		bring(1);
+		bring(neighbor(1) ? 1 : -1);
 		await tick();
 		// Lay it out below first, so that it slides in from there.
 		void root.offsetHeight;
@@ -179,7 +198,7 @@
 			t: e.timeStamp
 		};
 		// Mount the neighbors now, so that they do not come in blank.
-		keep([1, -1].flatMap((side) => besideInStack(stack, current.id, side)?.id ?? []));
+		keep([1, -1].flatMap((side) => neighbor(side)?.id ?? []));
 		if (hasHandle(current.widget)) aboutToMove();
 	}
 
@@ -205,8 +224,11 @@
 			dragging = true;
 		}
 		if (e.cancelable) e.preventDefault();
-		offset = at.clientY - touch.from;
-		bring(offset < 0 ? 1 : -1);
+		const moved = at.clientY - touch.from;
+		const side = moved < 0 ? 1 : -1;
+		bring(side);
+		// Without a widget on that side, the card gives a little and springs back.
+		offset = neighbor(side) ? moved : moved * END_RESISTANCE;
 	}
 
 	function end(e: TouchEvent) {
@@ -248,17 +270,17 @@
 	bind:clientHeight={height}
 	{@attach listen}
 	class="relative overflow-hidden rounded-xl"
-	style={cellStyle(area)}
+	style={cellStyle(item)}
 >
-	{#each mounted as context (context.id)}
-		{@const here = context.id === current?.id}
-		{@const beside = context.id === other?.id}
-		<AreaCard
-			{context}
+	{#each mounted as widget (widget.id)}
+		{@const here = widget.id === current?.id}
+		{@const beside = widget.id === other?.id}
+		<StackCard
+			{widget}
 			{started}
-			paused={paused || !(here || beside || context.whenBusy)}
+			paused={paused || !(here || beside || waiting.includes(widget.id))}
 			hidden={!here && !beside}
-			handle={hasHandle(context.widget)}
+			handle={hasHandle(widget.widget)}
 			y={here ? offset : beside ? offset + other!.side * (height + GAP) : height + GAP}
 			slide={dragging || !sliding ? 'none' : SNAP}
 		/>
