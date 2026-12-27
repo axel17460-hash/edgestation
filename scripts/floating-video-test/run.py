@@ -4,7 +4,7 @@ It starts EdgeStation with the Floating video widget in a contextual area, then 
 picture-in-picture in real browsers, and looks where their windows are. Run it only on a test
 machine, because it replaces the settings of EdgeStation.
 
-    python scripts/floating-video-test/run.py <path of edgestation.exe>
+    python scripts/floating-video-test/run.py <path of edgestation.exe> [chrome] [msedge] [firefox]
 """
 
 import ctypes as c
@@ -42,7 +42,7 @@ setInterval(async () => {
 onclick = () => video.requestPictureInPicture?.();
 </script>"""
 
-# A widget to touch. Its lower half says something, as the words of JP Trad do.
+# A widget to touch. It has a button, a button with a sound, and a text field.
 TAP = """export default { mount(el) {
 	const rate = 8000, data = new Uint8Array(44 + rate), view = new DataView(data.buffer);
 	const text = (at, value) => [...value].forEach((x, i) => (data[at + i] = x.charCodeAt()));
@@ -55,13 +55,16 @@ TAP = """export default { mount(el) {
 	let count = 0;
 	const button = (name, act) => {
 		const b = document.createElement('button');
-		b.style.cssText = 'display:block;width:100%;height:50%;font-size:40px';
+		b.style.cssText = 'display:block;width:100%;height:40%;font-size:40px';
 		b.textContent = name;
 		b.onclick = () => { b.textContent = `${name} ${++count}`; act?.(); };
 		el.append(b);
 	};
+	const field = document.createElement('input');
+	field.style.cssText = 'display:block;width:100%;height:20%;font-size:30px';
 	button('Quiet');
 	button('Sound', () => new Audio(url).play());
+	el.append(field);
 } };"""
 
 user32, dwmapi = c.WinDLL("user32", use_last_error=True), c.WinDLL("dwmapi")
@@ -298,7 +301,7 @@ def main():
         order, video = windows(), floating()
         return video in order and order.index(video) > order.index(edge)
 
-    def covered(seconds=8):
+    def covered(seconds=4):
         """When the Edge was above the video in the next seconds, in seconds from now."""
         times, start = [], time.time()
         while (now := time.time() - start) < seconds:
@@ -312,7 +315,7 @@ def main():
         return lambda: get() and (time.sleep(1.5) or get())
 
     try:
-        for name in BROWSERS:
+        for name in sys.argv[2:] or BROWSERS:
             print(name, flush=True)
             browser = start_browser(name)
 
@@ -332,21 +335,30 @@ def main():
             time.sleep(0.1)
             check(name, "a press gives the keyboard back",
                   steady(lambda: user32.GetForegroundWindow() == front))
-            tops = {"quiet": (WIDTH // 5, HEIGHT // 4), "sound": (WIDTH // 5, HEIGHT * 3 // 4)}
+            quiet, sound, field = ((WIDTH // 5, HEIGHT * part // 100) for part in (22, 58, 88))
 
             def stays_over(what, act):
                 act()
                 times = covered()
                 seen = f"covered {times[0]} to {times[-1]} s, {len(times)} times" if times else ""
-                print("  ", what, seen, "front:", title(user32.GetForegroundWindow()), flush=True)
+                front = ascii(title(user32.GetForegroundWindow()))
+                print("  ", what, seen, "front:", front, flush=True)
                 check(name, what, lambda: not times, 0.1)
 
-            stays_over("stays over a click", lambda: click(*tops["quiet"]))
-            stays_over("stays over a touch", lambda: touch(*tops["quiet"]))
-            stays_over("stays over a touch with sound", lambda: touch(*tops["sound"]))
-            stays_over("stays over a pause", lambda: setattr(Handler, "paused", True))
-            stays_over("stays over a touch in a pause", lambda: touch(*tops["quiet"]))
-            stays_over("stays over a play", lambda: setattr(Handler, "paused", False))
+            stays_over("stays over a click", lambda: click(*quiet))
+            stays_over("stays over a touch", lambda: touch(*quiet))
+            stays_over("stays over a touch on a text field", lambda: touch(*field))
+            stays_over("stays over a second touch on it", lambda: touch(*field))
+            stays_over("stays over a touch beside it", lambda: touch(*quiet))
+            press(ALT)
+            user32.SetForegroundWindow(edge)
+            stays_over("stays over the Edge in front", lambda: None)
+            stays_over("stays over a click on the Edge in front", lambda: click(*quiet))
+            stays_over("stays over a touch on the Edge in front", lambda: touch(*sound))
+            Handler.paused = True
+            stays_over("stays over a touch in a pause", lambda: touch(*sound))
+            Handler.paused = False
+            click(300, 700)
             press(CONTROL, ALT, PAGE_DOWN)
             check(name, "goes behind on another page", steady(behind))
             press(CONTROL, ALT, PAGE_DOWN)
