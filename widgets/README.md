@@ -284,7 +284,7 @@ api.audio.onChange(show);
 | `setOutput(id)`             | Makes output `id` the default one, as Sound settings does; calls keep theirs. Resolves `false` when it is no longer plugged in.                       |
 | `icon(path, size?)`         | URL of the icon of an app's executable (its `path`), a PNG `size` pixels square (16 to 256, default 64), for an `<img>`.                              |
 
-A device is `{ id, name, volume, muted }`, `volume` from 0 to 1. The microphone's `muted` is `true` only when the one for calls is muted too. Each app is one group of sessions, the way the volume mixer groups them, playing or not, by name with System sounds last:
+A device is `{ id, name, volume, muted }`, `volume` from 0 to 1. The microphone's `muted` is `true` only when the one for calls is muted too. Each app is all the sessions of one executable with the same name, playing or not, by name with System sounds last:
 
 | Field     | Meaning                                                                                                                                            |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -84,7 +84,7 @@ export interface AudioDevice {
 }
 
 /**
- * The sound of an app: all the sessions that the Windows volume mixer shows as one. On Linux, all
+ * The sound of an app: all the sessions of one executable with the same name. On Linux, all
  * the streams of one executable on the default output.
  */
 export interface AudioApp {

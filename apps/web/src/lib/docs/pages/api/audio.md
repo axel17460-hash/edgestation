@@ -38,7 +38,7 @@ api.audio.onChange(show);
 
 On Linux, `volume` is that of the loudest channel, and 1 when the sound settings raise it above 100 %. `setVolume` keeps the balance between channels.
 
-`apps` has one entry per app with sound on the default output, playing or not, by name. On Windows, an app that opened several sessions counts once, as in Windows' volume mixer, and System sounds come last. On Linux, all the streams of one executable count as one app, and a stream that doesn't name its executable counts on its own:
+`apps` has one entry per app with sound on the default output, playing or not, by name. On Windows, an app that opened several sessions counts once, even where Windows' volume mixer lists it twice, and System sounds come last. On Linux, all the streams of one executable count as one app, and a stream that doesn't name its executable counts on its own:
 
 | Field     | Meaning                                                                                                                                                                                                                     |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

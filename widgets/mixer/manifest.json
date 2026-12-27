@@ -65,6 +65,25 @@
 			"unless": {
 				"channel": "outputs"
 			}
+		},
+		{
+			"key": "webView",
+			"label": "Microsoft Edge WebView2",
+			"type": "select",
+			"default": "hide",
+			"options": [
+				{
+					"value": "hide",
+					"label": "Hide"
+				},
+				{
+					"value": "show",
+					"label": "Show"
+				}
+			],
+			"when": {
+				"channel": "all"
+			}
 		}
 	]
 }
