@@ -52,9 +52,6 @@ user32.GetWindowRect.argtypes = [HWND, c.POINTER(w.RECT)]
 user32.GetWindowThreadProcessId.argtypes = [HWND, c.POINTER(w.DWORD)]
 user32.SetWindowPos.argtypes = [HWND, HWND] + [c.c_int] * 4 + [c.c_uint]
 user32.IsWindowVisible.argtypes = [HWND]
-user32.WindowFromPoint.restype = HWND
-user32.GetWindowRgnBox.argtypes = [HWND, c.POINTER(w.RECT)]
-user32.WindowFromPoint.argtypes = [w.POINT]
 ENUM = c.WINFUNCTYPE(w.BOOL, HWND, w.LPARAM)
 user32.EnumWindows.argtypes = [ENUM, w.LPARAM]
 user32.EnumChildWindows.argtypes = [HWND, ENUM, w.LPARAM]
@@ -158,30 +155,6 @@ def press(text):
         time.sleep(0.03)
 
 
-def shapes(edge):
-    """The windows in the Edge, with the box of the region that clips each one."""
-    found = []
-    for hwnd in windows(edge):
-        if text_of(user32.GetClassNameW, hwnd) == "WRY_WEBVIEW":
-            r, box = rect(hwnd), w.RECT()
-            kind = user32.GetWindowRgnBox(hwnd, c.byref(box))
-            found.append((r.left, r.top, r.right, r.bottom, bool(user32.IsWindowVisible(hwnd)),
-                          kind, box.left, box.top, box.right, box.bottom))
-    return found
-
-
-def picture(name):
-    """Saves the screen, to see after the test why a check failed."""
-    os.makedirs("typing-test", exist_ok=True)
-    path = os.path.abspath(os.path.join("typing-test", name.replace(" ", "-") + ".png"))
-    subprocess.run(["powershell", "-NoProfile", "-Command", f"""
-        Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-        $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
-        $image = New-Object System.Drawing.Bitmap $size.Width, $size.Height
-        [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $size)
-        $image.Save('{path}')"""], check=False)
-
-
 def wait_for(what, get, seconds=90):
     end = time.time() + seconds
     while time.time() < end:
@@ -226,6 +199,8 @@ def main():
     item = {"id": "page", "widget": "url", "x": 0, "y": 0, "w": 8, "h": 2,
             "settings": {"url": f"http://127.0.0.1:{PORT}/", "layout": "desktop"}}
     settings = {"pages": [{"id": "home", "name": "Home", "cols": 8, "rows": 2, "items": [item]}],
+                # The test taps the corner of the view, where the question about a new program would be.
+                "askOnEdge": False,
                 "ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
@@ -266,8 +241,7 @@ def main():
         for act, at in steps:
             act(*at)
             time.sleep(1)
-            under = describe(user32.WindowFromPoint(w.POINT(*at)))
-            print(f"    after {act.__name__}: {keyboard()} under={under}", flush=True)
+            print(f"    after {act.__name__}: {keyboard()}", flush=True)
         page, game_text = state["typed"], in_game()
         press(keys)
         time.sleep(1)
@@ -276,19 +250,6 @@ def main():
         print(f"    {'ok' if got == want else 'FAILED'}: {got}", flush=True)
         if got != want:
             failed.append(name)
-            picture(name)
-            print("    shapes:", shapes(edge), flush=True)
-            import base64, glob
-            small = subprocess.run(["powershell", "-NoProfile", "-Command", """
-                Add-Type -AssemblyName System.Drawing
-                $f = (Get-ChildItem typing-test/*.png | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
-                $i = [System.Drawing.Image]::FromFile($f)
-                $b = New-Object System.Drawing.Bitmap $i, ([int]($i.Width/1.5)), ([int]($i.Height/1.5))
-                $b.Save("$pwd/small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)"""], check=False)
-            if len(failed) < 3:
-                data64 = base64.b64encode(open("small.jpg", "rb").read()).decode()
-                for i in range(0, len(data64), 4000):
-                    print(f"IMG{len(failed)} {data64[i:i + 4000]}", flush=True)
 
     play = (click, game_at)
     try:
