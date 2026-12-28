@@ -24,33 +24,12 @@ export interface Placement extends Rect {
 	below?: Placement[];
 }
 
-/** A program that turns the Edge to a page when it opens. */
+/** A program that brings a page while it is open. */
 export interface PageProgram {
 	/** The file name of its executable, in lower case, for example `wow.exe`. */
 	file: string;
 	/** The name that people know it by. */
 	name: string;
-	/** True to ask on the Edge before the page turns. */
-	ask?: boolean;
-}
-
-/**
- * Something that goes on: a program that is open, or a widget that has something to show, such as
- * a call or a video.
- */
-export type Moment = { program: Pick<PageProgram, 'file' | 'name'> } | { widget: string };
-
-/** While `when` goes on, some widgets of the page make way for others (see `swaps.ts`). */
-export interface Swap {
-	id: string;
-	when: Moment;
-	/** The placement ids of the widgets that the user chose to leave. */
-	takes: string[];
-	/**
-	 * The widgets that show then, each in its place. One with the id of a widget of the page is that
-	 * widget, which moves there.
-	 */
-	puts: Placement[];
 }
 
 /** One swipeable page of the Edge display, or of Ambient. */
@@ -65,10 +44,16 @@ export interface Page {
 	 * rect is not used. Without it, closed Ambient is empty.
 	 */
 	closed?: Placement;
-	/** Edge pages only. What changes on the page while something goes on. */
-	swaps?: Swap[];
-	/** Edge pages only. The programs that open this page. A program is on one page at most. */
+	/**
+	 * Edge pages only. The page shows while one of these programs is open, and all of `moments` go on.
+	 * A page without both shows the rest of the time, or when the user taps it.
+	 */
 	programs?: PageProgram[];
+	/**
+	 * Edge pages only. The ids of widgets that tell when something goes on, such as a video or a call
+	 * (see `moments.ts`).
+	 */
+	moments?: string[];
 }
 
 export type GridSize = Pick<Page, 'cols' | 'rows'>;

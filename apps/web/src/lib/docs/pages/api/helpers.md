@@ -98,7 +98,7 @@ Put the whole first load in one call. If it takes two requests, wrap an async fu
 idle(value: boolean): void
 ```
 
-Tells EdgeStation if the widget has nothing to show right now: no call, no download, no match. The user can choose what a page of the Edge shows while the widget has something: it can come in for other widgets, and leave again when it is idle.
+Tells EdgeStation if the widget has nothing to show right now: no call, no download, no match. The user can choose a page of the Edge that shows while the widget has something. The Edge goes back when it is idle.
 
 ```js
 const update = async () => {
@@ -108,8 +108,8 @@ const update = async () => {
 };
 ```
 
-- Add `"idle": true` to the manifest: Settings offers the choice only for those widgets.
-- A hidden widget stays mounted and its timers keep running, so it can call `api.idle(false)` to come in. It has no size while it is hidden.
+- Add `"idle": true` to the manifest: Settings offers the choice only for those widgets. `adapt.when` and `adapt.name` tell what goes on then, such as `you are on a Discord call` and `Call`.
+- For this, the widget runs a second time out of view, and its timers keep running there.
 - A widget is not idle until it says so. Don't call it for an error or a missing setting that the user must see.
 - The widget can also show while it is idle, so still draw an empty state.
 

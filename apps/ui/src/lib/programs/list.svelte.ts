@@ -26,10 +26,7 @@ export class ProgramList {
 
 	/** Without the programs `taken`, by file. A program that a page uses can be closed now. */
 	without(taken: string[]): OpenProgram[] {
-		const used = this.#pages().flatMap((page) => [
-			...(page.programs ?? []),
-			...(page.swaps ?? []).flatMap(({ when }) => ('program' in when ? [when.program] : []))
-		]);
+		const used = this.#pages().flatMap((page) => page.programs ?? []);
 		const seen = new Set(taken);
 		return [...this.#open, ...used]
 			.filter(({ file }) => !seen.has(file) && seen.add(file))

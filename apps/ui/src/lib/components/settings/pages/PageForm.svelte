@@ -5,7 +5,14 @@
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import NumberField from '#lib/components/settings/controls/NumberField.svelte';
 
-	let { page }: { page: Page } = $props();
+	let {
+		page,
+		grid = true
+	}: {
+		page: Page;
+		/** Shows the size of the grid too. */
+		grid?: boolean;
+	} = $props();
 
 	const { editPage } = getPageSet();
 	const edit = (fn: (page: Page) => Page) => editPage(page.id, fn);
@@ -26,22 +33,24 @@
 			else event.currentTarget.value = page.name;
 		}}
 	/>
-	<div class="flex items-center gap-2 text-sm text-muted-foreground">
-		Grid
-		<NumberField
-			label="Columns"
-			value={page.cols}
-			min={1}
-			max={MAX_COLS}
-			onchange={(cols) => edit((p) => resizePage(p, cols, p.rows))}
-		/>
-		×
-		<NumberField
-			label="Rows"
-			value={page.rows}
-			min={1}
-			max={MAX_ROWS}
-			onchange={(rows) => edit((p) => resizePage(p, p.cols, rows))}
-		/>
-	</div>
+	{#if grid}
+		<div class="flex items-center gap-2 text-sm text-muted-foreground">
+			Grid
+			<NumberField
+				label="Columns"
+				value={page.cols}
+				min={1}
+				max={MAX_COLS}
+				onchange={(cols) => edit((p) => resizePage(p, cols, p.rows))}
+			/>
+			×
+			<NumberField
+				label="Rows"
+				value={page.rows}
+				min={1}
+				max={MAX_ROWS}
+				onchange={(rows) => edit((p) => resizePage(p, p.cols, rows))}
+			/>
+		</div>
+	{/if}
 </div>

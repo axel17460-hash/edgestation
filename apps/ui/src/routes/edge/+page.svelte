@@ -1,18 +1,14 @@
 <script lang="ts">
 	import Snowflake from '@lucide/svelte/icons/snowflake';
 	import { SvelteSet } from 'svelte/reactivity';
-	import AmbientIntro from '#lib/components/edge/AmbientIntro.svelte';
+	import AmbientIntro, { ambientIntroShows } from '#lib/components/edge/AmbientIntro.svelte';
 	import BanNotice from '#lib/components/edge/BanNotice.svelte';
 	import CommunityIntro from '#lib/components/edge/CommunityIntro.svelte';
 	import EdgeBackground from '#lib/components/edge/EdgeBackground.svelte';
 	import EdgeGlass from '#lib/components/edge/EdgeGlass.svelte';
-	import PageCarousel from '#lib/components/edge/PageCarousel.svelte';
-	import ProgramPages from '#lib/components/edge/ProgramPages.svelte';
-	import Teach from '#lib/components/edge/Teach.svelte';
-	import TeachTutorial from '#lib/components/edge/TeachTutorial.svelte';
+	import EdgePages from '#lib/components/edge/EdgePages.svelte';
 	import UpdatePrompt from '#lib/components/edge/UpdatePrompt.svelte';
 	import { setGlassCards } from '#lib/glass/cards.ts';
-	import { tellEverything, tellOpen } from '#lib/programs/now.ts';
 	import { resolveShortcuts, type ShortcutAction } from '#lib/shortcuts/actions.ts';
 	import {
 		backgroundBlur,
@@ -21,9 +17,7 @@
 		display,
 		edgeGlassInterval,
 		freezeOnFullscreen,
-		pageDirection,
-		pages,
-		pageTransition,
+		communityIntroduced,
 		shortcuts,
 		shortcutsFailed,
 		theme,
@@ -33,12 +27,7 @@
 	} from '#lib/state/settings.svelte.ts';
 	import { widgetGlassStyle } from '#lib/theme/background.ts';
 	import { bringEdgeToFront, placeEdgeWindow, setEdgeVisible } from '#lib/tauri/edge-window.ts';
-	import {
-		onEdgeNowRequest,
-		onReloadRequest,
-		onShowPageRequest,
-		onTutorialRequest
-	} from '#lib/tauri/events.ts';
+	import { onReloadRequest, onShowPageRequest } from '#lib/tauri/events.ts';
 	import { giveMouseBackAfterTouch } from '#lib/tauri/cursor.ts';
 	import { lendFocusToTextFields } from '#lib/tauri/focus.ts';
 	import { watchFullscreenApp } from '#lib/tauri/fullscreen.ts';
@@ -84,11 +73,11 @@
 		return () => window.removeEventListener('dragover', refuse);
 	});
 
-	let carousel: ReturnType<typeof PageCarousel>;
+	let edgePages: ReturnType<typeof EdgePages>;
 	const run: Record<ShortcutAction, () => void> = {
-		previousPage: () => carousel.turn(-1),
-		nextPage: () => carousel.turn(1),
-		goToPage: () => carousel.find(),
+		previousPage: () => edgePages.turn(-1),
+		nextPage: () => edgePages.turn(1),
+		goToPage: () => edgePages.find(),
 		bringToFront: () => void bringToFront().catch(console.error),
 		toggleEdge: () => void toggleEdge().catch(console.error)
 	};
@@ -105,21 +94,7 @@
 		)
 	);
 
-	$effect(() => onShowPageRequest((id) => carousel.show(id)));
-
-	let tutorial: ReturnType<typeof TeachTutorial>;
-	let tutorialOpen = $state(false);
-	$effect(() =>
-		onTutorialRequest(() => {
-			tutorial.start();
-			(hidden ? toggleEdge() : bringToFront()).catch(console.error);
-		})
-	);
-
-	let openPage = $state(0);
-	// Settings shows the page that is open here, as it is now.
-	$effect(() => onEdgeNowRequest(tellEverything));
-	$effect(() => tellOpen(pages.current[openPage]?.id));
+	$effect(() => onShowPageRequest((id) => edgePages.show(id)));
 
 	// `undefined` until the host sends the first state.
 	let fullscreen = $state<boolean>();
@@ -204,24 +179,7 @@
 			onfail={() => (glassFailed = true)}
 		/>
 	{/if}
-	<PageCarousel
-		bind:this={carousel}
-		pages={pages.current}
-		direction={pageDirection.current}
-		transition={pageTransition.current}
-		swapping
-		onturn={(index) => (openPage = index)}
-	/>
-	<ProgramPages
-		pages={pages.current}
-		shown={pages.current[openPage]?.id}
-		onshow={(id) => carousel.show(id)}
-	/>
-	{#if pages.current[openPage]}
-		{#key pages.current[openPage].id}
-			<Teach page={pages.current[openPage]} paused={tutorialOpen} />
-		{/key}
-	{/if}
+	<EdgePages bind:this={edgePages} quiet={ambientIntroShows() || !communityIntroduced.current} />
 	{#if frozen}
 		<!-- Web views draw above the page, so they leave a hole for the badge (see `overlay`). -->
 		<div
@@ -233,7 +191,6 @@
 	{/if}
 	<AmbientIntro />
 	<CommunityIntro />
-	<TeachTutorial bind:this={tutorial} bind:open={tutorialOpen} page={pages.current[openPage]} />
 	<UpdatePrompt {fullscreen} />
 	<BanNotice />
 </main>

@@ -1,181 +1,103 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import type { Page, PageProgram } from '#lib/layout/types.ts';
-import { Follower, type Offer, type Running } from './follower';
+import { beforeEach, expect, it } from 'vitest';
+import type { Page } from '#lib/layout/types.ts';
+import { Follower } from './follower';
 
-const page = (id: string, ...programs: PageProgram[]): Page => ({
-	id,
-	name: id,
-	cols: 4,
-	rows: 2,
-	items: [],
-	programs
+const page = (id: string, files: string[] = [], moments: string[] = []): Page => ({
+	...{ id, name: id, cols: 16, rows: 4, items: [], moments },
+	programs: files.map((file) => ({ file, name: file }))
 });
-const program = (name: string, ask = false) => ({ file: `${name}.exe`, name, ask });
+const WOW = 'program:wow.exe';
+const VIDEO = 'widget:video';
 
-const WOW: Running = { pid: 1, file: 'wow.exe' };
-const JP: Running = { pid: 2, file: 'jp.exe' };
-const CHAT: Running = { pid: 3, file: 'chat.exe' };
-
+let pages: Page[];
 let shown: string;
-let offer: Offer | undefined;
 let follower: Follower;
-
+const go = (id: string) => {
+	shown = id;
+	follower.turned();
+};
 beforeEach(() => {
-	shown = 'home';
-	offer = undefined;
-	const pages = [
+	pages = [
 		page('home'),
-		page('games', program('wow'), program('launcher')),
-		page('japanese', program('jp')),
-		page('talk', program('chat', true))
+		page('other'),
+		page('wow', ['wow.exe']),
+		page('video', [], ['video']),
+		page('both', ['wow.exe'], ['video'])
 	];
-	follower = new Follower({
-		pages: () => pages,
-		shown: () => shown,
-		show: (id) => (shown = id),
-		offer: (next) => (offer = next)
-	});
+	follower = new Follower({ pages: () => pages, shown: () => shown, show: go });
+	go('home');
 });
 
-/** The process `closed` ends, and the others go on. */
-function close(closed: Running) {
-	const checked = follower.running;
-	follower.keep(
-		checked,
-		checked.filter((process) => process.pid !== closed.pid)
-	);
-}
-
-describe('a program that turns by itself', () => {
-	it('turns to its page, and back when it closes', () => {
-		follower.front(WOW);
-		expect(shown).toBe('games');
-		close(WOW);
-		expect(shown).toBe('home');
-	});
-	it('ignores programs without a page', () => {
-		follower.front({ pid: 9, file: 'notepad.exe' });
-		expect(shown).toBe('home');
-		expect(follower.running).toEqual([]);
-	});
-	it('turns once, so the user can go to another page and stay there', () => {
-		follower.front(WOW);
-		shown = 'home';
-		follower.front(WOW);
-		expect(shown).toBe('home');
-		shown = 'talk';
-		close(WOW);
-		expect(shown).toBe('talk');
-	});
-	it('turns again when it opens again', () => {
-		follower.front(WOW);
-		close(WOW);
-		follower.front({ ...WOW, pid: 10 });
-		expect(shown).toBe('games');
-	});
-	it('stays open until its last process ends', () => {
-		follower.front(WOW);
-		follower.front({ ...WOW, pid: 10 });
-		close(WOW);
-		expect(shown).toBe('games');
-		close({ ...WOW, pid: 10 });
-		expect(shown).toBe('home');
-	});
-	it('goes nowhere when it closes if its page was open before', () => {
-		shown = 'games';
-		follower.front(WOW);
-		close(WOW);
-		expect(shown).toBe('games');
-	});
+it('turns to the page of what starts, and back when it ends', () => {
+	follower.update([WOW]);
+	expect(shown).toBe('wow');
+	follower.update([VIDEO, WOW]);
+	expect(shown).toBe('both');
+	follower.update([WOW]);
+	expect(shown).toBe('wow');
+	follower.update([]);
+	expect(shown).toBe('home');
 });
-
-describe('the programs that are open when the Edge starts', () => {
-	it('turn to the page of the last used one only', () => {
-		follower.start([{ pid: 9, file: 'notepad.exe' }, JP, WOW, { ...JP, pid: 10 }]);
-		expect(shown).toBe('japanese');
-		expect(follower.running).toHaveLength(3);
-		follower.front(WOW);
-		expect(shown).toBe('japanese');
-	});
-	it('go back when they close', () => {
-		follower.start([WOW]);
-		close(WOW);
-		expect(shown).toBe('home');
-	});
-	it('ask first when they should', () => {
-		follower.start([CHAT]);
-		expect(shown).toBe('home');
-		expect(offer).toEqual({ program: 'chat', page: 'talk' });
-	});
+it('goes back to the page where the user was', () => {
+	go('other');
+	follower.update([WOW]);
+	follower.update([]);
+	expect(shown).toBe('other');
 });
-
-describe('two programs', () => {
-	it('go back one after the other', () => {
-		follower.front(WOW);
-		follower.front(JP);
-		expect(shown).toBe('japanese');
-		close(JP);
-		expect(shown).toBe('games');
-		close(WOW);
-		expect(shown).toBe('home');
-	});
-	it('skip the page of a program that closed first', () => {
-		follower.front(WOW);
-		follower.front(JP);
-		close(WOW);
-		expect(shown).toBe('japanese');
-		close(JP);
-		expect(shown).toBe('home');
-	});
-	it('share a page until both close', () => {
-		const launcher = { pid: 4, file: 'launcher.exe' };
-		follower.front(launcher);
-		follower.front(WOW);
-		close(launcher);
-		expect(shown).toBe('games');
-		close(WOW);
-		expect(shown).toBe('home');
-	});
+it('leaves a user alone who went to another page', () => {
+	follower.update([VIDEO, WOW]);
+	go('other');
+	follower.update([WOW]);
+	expect(shown).toBe('other');
+	follower.update([]);
+	expect(shown).toBe('other');
 });
-
-describe('a program that asks first', () => {
-	it('turns only after a yes, and back when it closes', () => {
-		follower.front(CHAT);
-		expect(shown).toBe('home');
-		expect(offer).toEqual({ program: 'chat', page: 'talk' });
-		follower.answer(true);
-		expect(offer).toBeUndefined();
-		expect(shown).toBe('talk');
-		close(CHAT);
-		expect(shown).toBe('home');
-	});
-	it('does not ask again after a no', () => {
-		follower.front(CHAT);
-		follower.answer(false);
-		follower.front(CHAT);
-		expect(offer).toBeUndefined();
-		expect(shown).toBe('home');
-	});
-	it('takes the offer away when the program closes', () => {
-		follower.front(CHAT);
-		close(CHAT);
-		expect(offer).toBeUndefined();
-	});
-	it('takes the offer away when the user turns to the page', () => {
-		follower.front(CHAT);
-		shown = 'talk';
-		follower.turned();
-		expect(offer).toBeUndefined();
-	});
-	it('takes the offer away when a newer program opens', () => {
-		follower.front(CHAT);
-		follower.front(WOW);
-		expect(offer).toBeUndefined();
-		expect(shown).toBe('games');
-	});
-	it('does not ask when its page shows already', () => {
-		shown = 'talk';
-		follower.front(CHAT);
-		expect(offer).toBeUndefined();
-	});
+it('turns again when the next thing starts', () => {
+	follower.update([WOW]);
+	go('other');
+	follower.update([VIDEO, WOW]);
+	expect(shown).toBe('both');
+	follower.update([]);
+	expect(shown).toBe('other');
+});
+it('goes back from a page that the user made while its program was open', () => {
+	pages = [page('home')];
+	follower.update([WOW]);
+	pages = [page('home'), page('wow', ['wow.exe'])];
+	follower.changed();
+	expect(shown).toBe('home');
+	go('wow');
+	follower.update([]);
+	expect(shown).toBe('home');
+});
+it('turns no page while it is held', () => {
+	follower.hold();
+	follower.update([WOW]);
+	expect(shown).toBe('home');
+	follower.release();
+	expect(shown).toBe('wow');
+});
+it('stays where the user is after a hold in which nothing started', () => {
+	follower.update([WOW]);
+	go('home');
+	follower.hold();
+	follower.release();
+	expect(shown).toBe('home');
+	follower.hold();
+	follower.release(true);
+	expect(shown).toBe('wow');
+});
+it('leaves the page of something that ended during a hold, when asked to follow at once', () => {
+	follower.update([WOW]);
+	follower.hold();
+	follower.update([]);
+	follower.release(true);
+	expect(shown).toBe('home');
+});
+it('goes to a page that is still there', () => {
+	go('other');
+	follower.update([WOW]);
+	pages = pages.filter(({ id }) => id !== 'other');
+	follower.update([]);
+	expect(shown).toBe('home');
 });

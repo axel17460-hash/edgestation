@@ -2,7 +2,6 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
 	import { beside, type Side } from '#lib/layout/stacks.ts';
-	import { cellStyle } from '#lib/layout/grid.ts';
 	import type { Placement } from '#lib/layout/types.ts';
 	import { widgetName } from '#lib/widgets/installed.svelte.ts';
 
@@ -42,7 +41,7 @@
 				: 'inset-x-4 bottom-1';
 </script>
 
-<div class="pointer-events-none relative z-10" style={cellStyle(item)}>
+<div class="pointer-events-none absolute inset-0 z-10" data-keep>
 	{#each ['above', 'below'] as const as side (side)}
 		{@const widgets = beside(item, side)}
 		<div class={['pointer-events-auto absolute flex h-5 gap-1 text-xs', place(side)]}>

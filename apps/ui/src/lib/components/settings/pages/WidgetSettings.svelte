@@ -28,7 +28,7 @@
 
 	/**
 	 * The settings of `item`, in a sheet that comes from the right of the window. The item can be
-	 * on the grid of `page`, show there at some moments or be its closed widget. The sheet is closed while `item` is not set.
+	 * on the grid of `page` or be its closed widget. The sheet is closed while `item` is not set.
 	 * `onclose` must call `commitSettings` first.
 	 */
 	let { page, item, onclose }: { page: Page; item?: Placement; onclose: () => void } = $props();
