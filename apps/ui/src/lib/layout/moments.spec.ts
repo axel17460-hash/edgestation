@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { claim, linksName, linksText, pick } from './moments';
+import { claim, linksName, linksText, pick, present, toggleComing } from './moments';
 import type { Page } from './types';
 
 const program = (file: string) => ({ file, name: file.toUpperCase() });
@@ -34,6 +34,31 @@ it('picks the page of the last thing that started', () => {
 	expect(picked(PAGES, 'widget:call', 'widget:video')).toBe('call');
 	expect(picked(PAGES, 'widget:video', 'widget:call')).toBe('video');
 	expect(picked(PAGES, 'program:deadlock', 'widget:call')).toBe('games');
+});
+
+it('gives the space of a widget that waits to the one on its left', () => {
+	const item = (id: string, x: number, comes = false) => ({
+		...{ id, widget: id, x, y: 0, w: 4, h: 4, ...(comes && { comesAndGoes: true as const }) }
+	});
+	const home = { ...page('home'), items: [item('a', 0), item('call', 4, true), item('b', 8)] };
+	const calls = new Map([['call', { idle: true }]]);
+	expect(present(home, [], calls).items).toMatchObject([
+		{ id: 'a', x: 0, w: 8 },
+		{ id: 'b', x: 8, w: 4 }
+	]);
+	expect(present(home, ['widget:call'], calls)).toBe(home);
+	// Without one on its left, the one on its right gets it.
+	const first = { ...home, items: [item('call', 0, true), item('a', 4)] };
+	expect(present(first, [], calls).items).toMatchObject([{ id: 'a', x: 0, w: 8 }]);
+});
+it('lets a widget come and go when its manifest says so, unless the user does not', () => {
+	const calls = new Map([['call', { idle: true, adapt: { comesAndGoes: true } }]]);
+	const call = { id: 'c', widget: 'call', x: 0, y: 0, w: 4, h: 4 };
+	const home = { ...page('home'), items: [call] };
+	expect(present(home, [], calls).items).toEqual([]);
+	const kept = { ...home, items: toggleComing(home.items, 'c', calls) };
+	expect(kept.items[0].comesAndGoes).toBe(false);
+	expect(present(kept, [], calls)).toBe(kept);
 });
 
 it('takes a program away from the other page for the same moments', () => {

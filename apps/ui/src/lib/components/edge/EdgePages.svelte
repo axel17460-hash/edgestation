@@ -14,6 +14,7 @@
 		linksName,
 		momentName,
 		momentText,
+		present,
 		programKey,
 		widgetKey
 	} from '#lib/layout/moments.ts';
@@ -25,6 +26,7 @@
 	import {
 		asked,
 		askOnEdge,
+		barHides,
 		layoutsIntroduced,
 		pageDirection,
 		pages as saved,
@@ -168,6 +170,8 @@
 		}, CHECK_MS);
 		return () => clearInterval(timer);
 	});
+	/** The pages without the widgets that have nothing to show now. */
+	const showing = $derived(pages.map((page) => present(page, on, manifests)));
 	const linked = $derived({ programs: linkedPrograms(pages), widgets: linkedWidgets(pages) });
 	const fresh = $derived(front && !linked.programs.has(front.file) ? front : undefined);
 
@@ -274,12 +278,14 @@
 
 	function arrangeShown() {
 		if (!shown || draft) return;
+		closeBar();
 		offer = undefined;
 		draft = { page: finer(shown) };
 	}
 	/** Starts a new page as a copy of the one that shows, so that it is never empty. */
 	function make(links: Pick<Page, 'programs' | 'moments'>) {
 		if (!shown || draft) return;
+		closeBar();
 		offer = undefined;
 		const copies = new Map<string, string>();
 		const base = finer(shown);
@@ -334,6 +340,34 @@
 		say('Page deleted');
 	}
 
+	/* The bar hides, and a swipe in from the border brings it back. */
+
+	/** The bar goes this long after the last touch on it. */
+	const BAR_MS = 5000;
+	/** After the user picked a page, only long enough to see it. */
+	const PICKED_MS = 700;
+	const SWIPE_PX = 16;
+	let barOpen = $state(false);
+	let barTimer: ReturnType<typeof setTimeout> | undefined;
+	function openBar(ms = BAR_MS) {
+		barOpen = true;
+		clearTimeout(barTimer);
+		barTimer = setTimeout(closeBar, ms);
+	}
+	function closeBar() {
+		clearTimeout(barTimer);
+		barOpen = false;
+	}
+	$effect(() => () => clearTimeout(barTimer));
+	let swipe: { id: number; x: number; y: number } | undefined;
+	const swipeFrom = (event: PointerEvent) =>
+		(swipe = { id: event.pointerId, x: event.clientX, y: event.clientY });
+	/** How far the finger went into the page, or back out for less than 0. */
+	function swiped(event: PointerEvent) {
+		if (event.pointerId !== swipe?.id) return 0;
+		return flat ? swipe.y - event.clientY : event.clientX - swipe.x;
+	}
+
 	/* A finger that stays on a widget. */
 
 	const HOLD_MS = 550;
@@ -380,8 +414,10 @@
 	}
 
 	const flat = $derived(edgeScreen.aspect < 1);
+	const hides = $derived(barHides.current);
 	$effect(() => {
 		void flat;
+		void hides;
 		layoutChanged();
 	});
 
@@ -396,7 +432,51 @@
 />
 
 <div class={['relative flex size-full', flat && 'flex-col-reverse']}>
-	<div class={['flex shrink-0', !flat && 'h-full', draft && 'opacity-30']} inert={!!draft}>
+	{#if hides && !draft && !barOpen}
+		<!-- Most of it is the border of the page, so it takes no touch from a widget. A tap works too. -->
+		<button
+			type="button"
+			class={[
+				'absolute z-20 grid touch-none place-items-center outline-none',
+				flat ? 'inset-x-0 bottom-0 h-5' : 'inset-y-0 left-0 w-5'
+			]}
+			aria-label="Show the pages"
+			onpointerdown={(event) => {
+				event.currentTarget.setPointerCapture(event.pointerId);
+				swipeFrom(event);
+			}}
+			onpointermove={(event) => swiped(event) > SWIPE_PX && openBar()}
+			onclick={() => openBar()}
+		>
+			<span
+				class={[
+					'absolute rounded-full bg-foreground/25',
+					flat ? 'bottom-1 h-1 w-20' : 'left-1 h-20 w-1'
+				]}
+			></span>
+		</button>
+	{/if}
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		{@attach hides && barOpen ? overlay : undefined}
+		class={[
+			'flex shrink-0',
+			!flat && 'h-full',
+			!hides && draft && 'opacity-30',
+			hides && [
+				'absolute z-30 bg-background shadow-2xl shadow-black transition-[translate,visibility] duration-200 motion-reduce:transition-none',
+				flat ? 'inset-x-0 bottom-0 border-t pt-3' : 'inset-y-0 left-0 border-r pr-3',
+				!barOpen && ['invisible', flat ? 'translate-y-full' : '-translate-x-full']
+			]
+		]}
+		inert={!!draft || (hides && !barOpen)}
+		ontransitionend={(event) => event.target === event.currentTarget && layoutChanged()}
+		onpointerdown={(event) => {
+			swipeFrom(event);
+			if (hides) openBar();
+		}}
+		onpointermove={(event) => hides && swiped(event) < -SWIPE_PX * 2 && closeBar()}
+	>
 		<PageRail
 			{pages}
 			shown={shown?.id}
@@ -404,17 +484,20 @@
 			fresh={fresh?.name}
 			{locked}
 			{flat}
-			onselect={(id) => carousel.show(id)}
+			onselect={(id) => {
+				carousel.show(id);
+				openBar(PICKED_MS);
+			}}
 			onadd={makeNew}
 			onarrange={arrangeShown}
 			onlock={lock}
 		/>
 	</div>
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="relative min-h-0 min-w-0 flex-1" onpointerdown={down}>
+	<div class="relative min-h-0 min-w-0 flex-1" onpointerdown={down} onpointerdowncapture={closeBar}>
 		<PageCarousel
 			bind:this={carousel}
-			{pages}
+			pages={showing}
 			direction={pageDirection.current}
 			transition={pageTransition.current}
 			bar={false}
@@ -458,8 +541,10 @@
 {#if introduces}
 	<EdgeCard>
 		{#snippet text()}
-			<strong class="font-semibold">Hold a finger on a widget</strong> to move it or change its size.
-			A page can now show by itself with a program.
+			<strong class="font-semibold">Hold a finger on a widget</strong> to move it or change its
+			size. A page can now show by itself with a program. Swipe in from the {flat
+				? 'bottom'
+				: 'left'} border to see your pages.
 		{/snippet}
 		<Button variant="outline" class={LARGE} onclick={() => (layoutsIntroduced.current = true)}>
 			Got it

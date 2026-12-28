@@ -20,9 +20,10 @@
 		type Edge
 	} from '#lib/layout/arrange.ts';
 	import { isFree, overlaps } from '#lib/layout/grid.ts';
+	import { comesAndGoes } from '#lib/layout/moments.ts';
 	import type { GridSize, Placement, Rect } from '#lib/layout/types.ts';
 	import { removeIn } from '#lib/lists.ts';
-	import { widgetName } from '#lib/widgets/installed.svelte.ts';
+	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
 
 	let {
 		grid,
@@ -32,6 +33,7 @@
 		onchange,
 		waiting = $bindable(),
 		picked = $bindable(0),
+		single = $bindable(),
 		extra
 	}: {
 		grid: GridSize;
@@ -46,6 +48,8 @@
 		waiting?: Placement;
 		/** How many places the user picked for new widgets. */
 		picked?: number;
+		/** The picked widget, if it is only one. */
+		single?: Placement;
 		/** More to show on each widget. */
 		extra?: Snippet<[Placement]>;
 	} = $props();
@@ -85,6 +89,7 @@
 	const targets = $derived(joined(spots));
 	$effect(() => {
 		picked = targets.length;
+		single = mine;
 	});
 	const cellAt = (event: MouseEvent) => {
 		const { left, top, cell } = measure();
@@ -130,6 +135,7 @@
 		save(fill(items, item, target));
 	}
 
+	const manifests = $derived(new Map(installed.current.map((widget) => [widget.id, widget])));
 	const gap = $derived(large ? 12 : 4);
 	const now = $derived(drag?.after ?? items);
 	const held = $derived(drag?.moved ? drag.block : undefined);
@@ -401,6 +407,9 @@
 						class={['bg-primary', large ? 'size-14' : 'size-6'].join(' ')}
 					/>
 					<span class="max-w-full truncate font-medium">{widgetName(item.widget)}</span>
+					{#if comesAndGoes(item, manifests)}
+						<span class={['text-muted-foreground', large && 'text-lg']}>Comes and goes</span>
+					{/if}
 					{#if large && others.length}
 						<span class="max-w-full truncate text-lg text-muted-foreground">
 							+ {others.map(({ widget }) => widgetName(widget)).join(', ')}

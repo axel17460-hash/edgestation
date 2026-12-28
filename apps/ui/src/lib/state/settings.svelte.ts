@@ -103,6 +103,8 @@ export interface Asked {
 export const asked = persisted<Record<string, Asked>>('asked', {});
 /** The page that the Edge stays on, by id, whatever goes on. `null` while it follows. */
 export const stayOn = persisted<string | null>('stayOn', null);
+/** Hides the bar with the pages at the side of the Edge until a swipe in from the border. */
+export const barHides = persisted<boolean>('barHides', true);
 export const pageDirection = persisted<PageDirection>('pageDirection', 'horizontal');
 export const pageTransition = persisted<PageTransition>('pageTransition', 'slide');
 export const display = persisted<DisplaySettings>('display', { monitor: null });

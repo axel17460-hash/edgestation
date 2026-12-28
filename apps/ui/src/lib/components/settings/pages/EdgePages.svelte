@@ -23,6 +23,7 @@
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import { finer } from '#lib/layout/arrange.ts';
+	import { comesAndGoes, momentClause, tells, toggleComing } from '#lib/layout/moments.ts';
 	import { newWidget } from '#lib/layout/new-placement.ts';
 	import { placementsOf } from '#lib/layout/pages.ts';
 	import { addBeside, removeBeside, type Side } from '#lib/layout/stacks.ts';
@@ -30,7 +31,13 @@
 	import { removeIn } from '#lib/lists.ts';
 	import { mayAsk } from '#lib/programs/ask.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
-	import { asked, askOnEdge, pageDirection, pageTransition } from '#lib/state/settings.svelte.ts';
+	import {
+		asked,
+		askOnEdge,
+		barHides,
+		pageDirection,
+		pageTransition
+	} from '#lib/state/settings.svelte.ts';
 	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
 	import { hasSettings } from '#lib/widgets/settings.ts';
 	import PageForm from './PageForm.svelte';
@@ -81,6 +88,7 @@
 	const make = (widget: string) => newWidget(pages, fine, widget, manifests);
 	let waiting = $state.raw<Placement>();
 	let picked = $state(0);
+	let single = $state.raw<Placement>();
 
 	/** Where the widget picker adds a widget to swipe to: above or below placement `id`. */
 	let adding = $state<{ id: string; side: Side }>({ id: '', side: 'below' });
@@ -164,6 +172,7 @@
 			}}
 			bind:waiting
 			bind:picked
+			bind:single
 		>
 			{#snippet extra(item)}
 				{#if configurable(item)}
@@ -207,6 +216,18 @@
 		same place.
 	{/if}
 </p>
+{#if single && tells(manifests.get(single.widget))}
+	{@const { id, widget } = single}
+	{@const comes = comesAndGoes(single, manifests)}
+	<label class="mb-3 flex items-center gap-3 text-sm">
+		<Switch
+			bind:checked={
+				() => comes, () => edit((p) => ({ ...p, items: toggleComing(p.items, id, manifests) }))
+			}
+		/>
+		Show {widgetName(widget)} only while {momentClause(widget, manifests)}
+	</label>
+{/if}
 {#key page.id}
 	<WidgetTray
 		items={fine.items}
@@ -232,6 +253,13 @@
 		</span>
 	</span>
 	<Switch bind:checked={() => askOnEdge.current, (next) => (askOnEdge.current = next)} />
+</label>
+<label class="mt-3 flex items-center justify-between gap-4 rounded-xl border bg-card p-3.5 text-sm">
+	<span class="grid gap-1">
+		<span class="font-medium">Hide the bar with the pages on the Edge</span>
+		<span class="text-muted-foreground">Swipe in from the left border to bring it back.</span>
+	</span>
+	<Switch bind:checked={() => barHides.current, (next) => (barHides.current = next)} />
 </label>
 {#if quiet.length && askOnEdge.current}
 	<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

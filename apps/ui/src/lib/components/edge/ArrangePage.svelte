@@ -10,9 +10,13 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import WidgetGlyph from '#lib/components/WidgetGlyph.svelte';
 	import {
+		comesAndGoes,
 		isLinked,
 		linksText,
+		momentClause,
 		momentName,
+		tells,
+		toggleComing,
 		toggleMoment,
 		toggleProgram,
 		type Manifests
@@ -82,6 +86,8 @@
 
 	let waiting = $state.raw<Placement>();
 	let picked = $state(0);
+	let single = $state.raw<Placement>();
+	const comes = $derived(!!single && tells(manifests.get(single.widget)));
 	const make = (widget: string) => newWidget(pages, page, widget, manifests);
 
 	/** Moves widget `id` with a finger that is on the page already. */
@@ -119,7 +125,7 @@
 
 	const BUTTON = 'h-20 shrink-0 rounded-2xl px-6 text-xl';
 	const chip = (on: boolean) => [
-		'flex h-14 max-w-64 shrink-0 items-center gap-2.5 rounded-full border-2 px-5 text-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
+		'flex h-14 max-w-120 shrink-0 items-center gap-2.5 rounded-full border-2 px-5 text-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50',
 		on ? 'border-amber-400 bg-amber-400 text-black' : 'border-border bg-card'
 	];
 </script>
@@ -140,6 +146,7 @@
 			onchange={change}
 			bind:waiting
 			bind:picked
+			bind:single
 		/>
 	</div>
 	<div class="flex shrink-0 flex-wrap items-center gap-4 px-3 pb-3">
@@ -149,7 +156,16 @@
 					what goes there{:else if text}Shows with {text}{:else if usual}Shows the rest of the time{:else}Shows
 					when you tap it{/if}
 			</p>
-			{#if offered.length || things.length}
+			{#if single && comes}
+				<button
+					type="button"
+					class={chip(comesAndGoes(single, manifests))}
+					aria-pressed={comesAndGoes(single, manifests)}
+					onclick={() => single && change(toggleComing(draft.items, single.id, manifests), aside)}
+				>
+					<span class="truncate">Only while {momentClause(single.widget, manifests)}</span>
+				</button>
+			{:else if offered.length || things.length}
 				<div
 					class="flex max-w-full scrollbar-none gap-2 overflow-x-auto"
 					role="group"
