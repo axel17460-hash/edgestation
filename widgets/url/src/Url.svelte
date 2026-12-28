@@ -23,12 +23,15 @@
 
 	const url = typed ? webAddress(typed) : null;
 	const mobile = api.settings.layout === 'mobile';
+	// The Discord app on the PC plays the sounds already, and so would each Discord page.
+	const discord = !!url && /(^|\.)discord\.com$/.test(url.hostname);
+	const muted = api.settings.sound === 'off' || (api.settings.sound !== 'on' && discord);
 </script>
 
 {#if url}
 	<!-- The page shows in a native view over this box (`api.webview`). The icon and the name
 	     show only until the view appears for the first time. -->
-	<div class="url" {@attach (el) => api.webview(el, url.href, { mobile, homeButton: true })}>
+	<div class="url" {@attach (el) => api.webview(el, url.href, { mobile, muted, homeButton: true })}>
 		<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
 			<circle cx="12" cy="12" r="10" />
 			<path

@@ -13,4 +13,6 @@ export interface WebviewOptions {
 	 * like the picture. A page that `url` redirects to when it loads counts as `url`.
 	 */
 	homeButton?: boolean;
+	/** `true` makes no sound come out of the page (Windows). */
+	muted?: boolean;
 }

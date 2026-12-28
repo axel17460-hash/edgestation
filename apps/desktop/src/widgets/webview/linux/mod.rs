@@ -21,6 +21,11 @@ pub fn added<R: Runtime>(webview: &Webview<R>, rect: Rect) -> tauri::Result<()> 
     set_bounds(webview, rect)
 }
 
+/// Only Windows can mute a view.
+pub fn mute<R: Runtime>(_webview: &Webview<R>) -> tauri::Result<()> {
+    Ok(())
+}
+
 /// Only the user agent of the builder applies. WebKit sends no client hints.
 pub async fn present_as<R: Runtime>(
     _webview: &Webview<R>,

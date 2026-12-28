@@ -196,6 +196,7 @@ export function openWebview(
 			bounds,
 			userAgent: options.mobile ? mobileUserAgent() : null,
 			profile: profile ?? null,
+			muted: !!options.muted,
 			onNavigate,
 			onLoad,
 			onFullscreen,

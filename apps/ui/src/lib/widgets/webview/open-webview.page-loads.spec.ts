@@ -33,6 +33,7 @@ describe('the page loads of a view', () => {
 			bounds: square(onScreen),
 			userAgent: null,
 			profile: null,
+			muted: false,
 			onNavigate: expect.any(Channel),
 			onLoad: expect.any(Channel),
 			onFullscreen: expect.any(Channel),

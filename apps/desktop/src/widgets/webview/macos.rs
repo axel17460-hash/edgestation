@@ -26,6 +26,11 @@ pub fn take_keyboard<R: Runtime>(_webview: &Webview<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Only Windows can mute a view.
+pub fn mute<R: Runtime>(_webview: &Webview<R>) -> tauri::Result<()> {
+    Ok(())
+}
+
 pub fn shape<R: Runtime>(_webview: &Webview<R>, _bounds: &Bounds) -> tauri::Result<()> {
     Ok(())
 }

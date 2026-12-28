@@ -42,6 +42,7 @@ pub async fn webview_open<R: Runtime>(
     bounds: Bounds,
     user_agent: Option<UserAgent>,
     profile: Option<String>,
+    muted: bool,
     on_navigate: Channel<String>,
     on_load: Channel<PageLoad>,
     on_fullscreen: Channel<bool>,
@@ -79,6 +80,8 @@ pub async fn webview_open<R: Runtime>(
     // over the page.
     native::added(&webview, Rect { position: outside.into(), size: rect.size })
         .map_err(|e| e.to_string())?;
+    // Before the first page loads, so that it never makes a sound.
+    let quiet = if muted { native::mute(&webview).map_err(|e| e.to_string()) } else { Ok(()) };
     // The widget never gets the label of a view that failed to set up, so close the view here.
     let set = set_up(
         &webview,
@@ -91,7 +94,7 @@ pub async fn webview_open<R: Runtime>(
         on_text_field,
         url,
     );
-    if let Err(e) = set.await {
+    if let Err(e) = quiet.and(set.await) {
         let _ = webview.close();
         return Err(e);
     }
