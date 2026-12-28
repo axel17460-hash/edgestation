@@ -19,6 +19,8 @@
 	} from '#lib/layout/moments.ts';
 	import { newWidget } from '#lib/layout/new-placement.ts';
 	import type { Page, PageProgram, Placement } from '#lib/layout/types.ts';
+	import { removeIn } from '#lib/lists.ts';
+	import { widgetName } from '#lib/widgets/installed.svelte.ts';
 
 	let {
 		page,
@@ -29,8 +31,7 @@
 		manifests,
 		ondone,
 		oncancel,
-		ondelete,
-		onsay
+		ondelete
 	}: {
 		/** The page as it was, with small cells (see `finer`). */
 		page: Page;
@@ -45,27 +46,42 @@
 		oncancel: () => void;
 		/** Not set if the page can not go away. */
 		ondelete?: () => void;
-		/** Shows a short note. */
-		onsay: (text: string) => void;
 	} = $props();
 
-	/** Without a touch for this long, what the user did is kept. */
+	/** Without a touch for this long, what the user did is kept, unless a widget has no place. */
 	const IDLE_MS = 180_000;
 
 	let draft = $state.raw(untrack(() => page));
-	let steps = $state.raw<Placement[][]>([]);
+	/** The widgets that have no place on the page now. The user puts them back or takes them away. */
+	let aside = $state.raw<Placement[]>([]);
+	let steps = $state.raw<{ items: Placement[]; aside: Placement[] }[]>([]);
 	let arranger: ReturnType<typeof Arranger>;
 
-	function change(items: Placement[]) {
-		steps = [...steps, draft.items];
+	function change(items: Placement[], left: Placement[]) {
+		steps = [...steps, { items: draft.items, aside }];
 		draft = { ...draft, items };
+		aside = left;
+		asks = false;
 	}
 	function undo() {
-		const items = steps.at(-1);
-		if (!items) return;
-		draft = { ...draft, items };
+		const before = steps.at(-1);
+		if (!before) return;
+		draft = { ...draft, items: before.items };
+		aside = before.aside;
+		asks = false;
 		steps = steps.slice(0, -1);
 	}
+	/** Done was pressed, but some widgets have no place. */
+	let asks = $state(false);
+	const names = new Intl.ListFormat('en', { type: 'conjunction' });
+	const lost = $derived(names.format(aside.map(({ widget }) => widgetName(widget))));
+	function finish() {
+		if (aside.length) asks = true;
+		else ondone(draft);
+	}
+
+	let waiting = $state.raw<Placement>();
+	let picked = $state(0);
 	const make = (widget: string) => newWidget(pages, page, widget, manifests);
 
 	/** Moves widget `id` with a finger that is on the page already. */
@@ -85,7 +101,7 @@
 	let idle: ReturnType<typeof setTimeout> | undefined;
 	function wait() {
 		clearTimeout(idle);
-		idle = setTimeout(() => (steps.length ? ondone(draft) : oncancel()), IDLE_MS);
+		idle = setTimeout(() => (steps.length && !aside.length ? ondone(draft) : oncancel()), IDLE_MS);
 	}
 	$effect(() => {
 		wait();
@@ -119,16 +135,19 @@
 			bind:this={arranger}
 			grid={page}
 			items={draft.items}
+			{aside}
 			large
 			onchange={change}
-			onfull={() => onsay('No room. Take a widget away first.')}
+			bind:waiting
+			bind:picked
 		/>
 	</div>
 	<div class="flex shrink-0 flex-wrap items-center gap-4 px-3 pb-3">
-		<div class="grid max-w-160 gap-2.5">
+		<div class="grid max-w-160 min-w-90 gap-2.5">
 			<p class="truncate text-xl font-semibold">
-				{#if text}Shows with {text}{:else if usual}Shows the rest of the time{:else}Shows when you
-					tap it{/if}
+				{#if waiting}Tap where {widgetName(waiting.widget)} goes{:else if picked}Now tap or drag
+					what goes there{:else if text}Shows with {text}{:else if usual}Shows the rest of the time{:else}Shows
+					when you tap it{/if}
 			</p>
 			{#if offered.length || things.length}
 				<div
@@ -165,9 +184,13 @@
 		</div>
 		<WidgetTray
 			items={draft.items}
+			{aside}
+			{make}
 			large
-			onadd={(widget) => arranger.insert(make(widget))}
-			onbring={(widget, event) => arranger.bring(make(widget), event)}
+			{waiting}
+			onpick={(item) => arranger.offer(item)}
+			onbring={(item, event) => arranger.bring(item, event)}
+			ondrop={(id) => change(draft.items, removeIn(aside, id))}
 		/>
 		<div class="flex shrink-0 gap-3">
 			{#if fresh}
@@ -182,7 +205,29 @@
 				</Button>
 			{/if}
 			<Button variant="outline" class={BUTTON} disabled={!steps.length} onclick={undo}>Undo</Button>
-			<Button class="{BUTTON} px-10" onclick={() => ondone(draft)}>Done</Button>
+			<Button class="{BUTTON} px-10" onclick={finish}>Done</Button>
 		</div>
 	</div>
+	{#if asks}
+		<div class="absolute inset-0 z-40 grid place-items-center bg-black/60">
+			<div
+				class="grid max-w-3xl gap-6 rounded-3xl border bg-card p-8 text-center text-2xl"
+				role="alertdialog"
+				aria-label="Widgets without a place"
+			>
+				<p>
+					<strong class="font-semibold">{lost}</strong>
+					{aside.length > 1 ? 'have' : 'has'} no place on this page.
+				</p>
+				<div class="flex justify-center gap-4">
+					<Button variant="outline" class={BUTTON} onclick={() => (asks = false)}>
+						Keep arranging
+					</Button>
+					<Button class={BUTTON} onclick={() => ondone(draft)}>
+						Remove {aside.length > 1 ? 'them' : 'it'} and save
+					</Button>
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>

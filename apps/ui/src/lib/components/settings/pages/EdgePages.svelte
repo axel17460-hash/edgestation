@@ -2,6 +2,14 @@
 	The pages of the Edge, in one screen. The user arranges a page here as on the Edge itself, and
 	picks what brings it.
 -->
+<script lang="ts" module>
+	/**
+	 * The widgets that lost their place, by page id. They are not saved, and stay while the settings
+	 * window is open.
+	 */
+	const lost = $state<Record<string, Placement[]>>({});
+</script>
+
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Settings from '@lucide/svelte/icons/settings';
@@ -19,6 +27,7 @@
 	import { placementsOf } from '#lib/layout/pages.ts';
 	import { addBeside, removeBeside, type Side } from '#lib/layout/stacks.ts';
 	import type { Page, Placement } from '#lib/layout/types.ts';
+	import { removeIn } from '#lib/lists.ts';
 	import { mayAsk } from '#lib/programs/ask.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import { asked, askOnEdge, pageDirection, pageTransition } from '#lib/state/settings.svelte.ts';
@@ -55,20 +64,23 @@
 	/* The widgets. */
 
 	let arranger: ReturnType<typeof Arranger>;
-	let steps = $state.raw<Page[]>([]);
+	const aside = $derived(lost[page.id] ?? []);
+	let steps = $state.raw<{ page: Page; aside: Placement[] }[]>([]);
 	function edit(change: (page: Page) => Page) {
-		steps = [...steps, page];
+		steps = [...steps, { page, aside }];
 		set.editPage(page.id, (p) => change(finer(p)));
 	}
 	function undo() {
 		const before = steps.at(-1);
 		if (!before) return;
 		steps = steps.slice(0, -1);
-		const { cols, rows, items } = before;
-		set.editPage(before.id, (p) => ({ ...p, cols, rows, items }));
+		const { cols, rows, items, id } = before.page;
+		lost[id] = before.aside;
+		set.editPage(id, (p) => ({ ...p, cols, rows, items }));
 	}
 	const make = (widget: string) => newWidget(pages, fine, widget, manifests);
-	let full = $state(false);
+	let waiting = $state.raw<Placement>();
+	let picked = $state(0);
 
 	/** Where the widget picker adds a widget to swipe to: above or below placement `id`. */
 	let adding = $state<{ id: string; side: Side }>({ id: '', side: 'below' });
@@ -107,7 +119,7 @@
 		void pageId;
 		untrack(() => {
 			steps = [];
-			full = false;
+			waiting = undefined;
 		});
 	});
 	// Settings turns the Edge to the page, so that both show the same one.
@@ -144,12 +156,14 @@
 			bind:this={arranger}
 			grid={fine}
 			items={fine.items}
-			onchange={(items) => {
-				full = false;
+			{aside}
+			onchange={(items, left) => {
 				closeSettings();
 				edit((p) => ({ ...p, items }));
+				lost[page.id] = left;
 			}}
-			onfull={() => (full = true)}
+			bind:waiting
+			bind:picked
 		>
 			{#snippet extra(item)}
 				{#if configurable(item)}
@@ -179,18 +193,34 @@
 	</div>
 </div>
 <p class="mb-3 text-xs text-muted-foreground" role="status">
-	{#if full}
-		<span class="text-destructive">No room for it. Take a widget away first.</span>
+	{#if waiting}
+		Click where {widgetName(waiting.widget)} goes. In the middle of a widget it takes its place, near
+		a side it goes beside it.
+	{:else if picked}
+		Click or drag what goes there.
+	{:else if aside.length}
+		The widgets with a dashed border have no place on the page. Put them back, or press X. They go
+		away when you close this window.
 	{:else}
-		Drag a widget to move it, and pull a white line to resize. A + adds a widget to swipe to in the
-		same place. Click or drag one from below to add it.
+		Drag a widget to move it, and pull a white line to resize, or click it to pull any side. To add
+		one, drag it from below, or click the places for it first. A + adds a widget to swipe to in the
+		same place.
 	{/if}
 </p>
-<WidgetTray
-	items={fine.items}
-	onadd={(widget) => arranger.insert(make(widget))}
-	onbring={(widget, event) => arranger.bring(make(widget), event)}
-/>
+{#key page.id}
+	<WidgetTray
+		items={fine.items}
+		{aside}
+		{make}
+		{waiting}
+		onpick={(item) => arranger.offer(item)}
+		onbring={(item, event) => arranger.bring(item, event)}
+		ondrop={(id) => {
+			steps = [...steps, { page, aside }];
+			lost[page.id] = removeIn(aside, id);
+		}}
+	/>
+{/key}
 
 <PageLinks {page} />
 

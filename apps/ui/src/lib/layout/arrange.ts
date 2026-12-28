@@ -3,12 +3,13 @@ import type { GridSize, Page, Placement, Rect } from './types';
 
 /**
  * Where the widgets of a page go while the user arranges it with a finger. Widgets never overlap:
- * the others make room. Each function returns a new list and leaves the old one as it is.
+ * the others make room. A block that finds no room is not in the list that comes back, and the user
+ * decides where it goes. Each function returns a new list and leaves the old one as it is.
  */
 type Block = Rect & { id: string };
 export type Edge = 'left' | 'right' | 'top' | 'bottom';
 
-/** A block is not made smaller than this, so that it stays useful and easy to touch. */
+/** A block that makes room does not get smaller than this. The user can make one smaller. */
 const minCols = ({ cols }: GridSize) => (cols > 8 ? 2 : 1);
 const minRows = ({ rows }: GridSize) => (rows > 3 ? 2 : 1);
 
@@ -57,43 +58,55 @@ function along<T extends Block>(blocks: T[], a: Rect): T[] {
 }
 
 /**
- * Moves one side of block `id` by `by` cells, out for more than 0. The blocks beside it shrink,
- * move on, or grow with it. It moves less far if there is no room.
+ * Moves one side of block `id` by `by` cells, out for more than 0. The blocks beside it shrink or
+ * move on. Those that it covers when there is no more room drop out. With `share`, the side is a
+ * line between two blocks, so the blocks beside it also grow with it.
  */
 export function resize<T extends Block>(
 	grid: GridSize,
 	blocks: T[],
 	id: string,
 	side: Edge,
-	by: number
+	by: number,
+	share = false
 ): T[] {
 	const { to, back, max, min } = turned(grid, side);
-	for (let d = by; d !== 0; d -= Math.sign(d)) {
-		const all = blocks.map(to);
-		const block = all.find((b) => b.id === id);
-		if (!block) break;
-		if ((d < 0 && block.w + d < min) || block.x + block.w + d > max) continue;
-		const next = d < 0 ? along(all, block) : [];
-		block.w += d;
-		for (const b of next) {
-			b.x += d;
-			b.w -= d;
-		}
-		const queue = [block];
-		let fits = true;
-		for (let p = queue.shift(); p && fits; p = queue.shift()) {
-			for (const b of all) {
-				if (b === p || !overlaps(b, p)) continue;
-				const end = b.x + b.w;
-				b.x = p.x + p.w;
-				b.w = Math.max(Math.min(min, b.w), end - b.x);
-				if (b.x + b.w > max) fits = false;
-				queue.push(b);
-			}
-		}
-		if (fits) return all.map(back);
+	const column = side === 'top' || side === 'bottom';
+	const start = blocks.map(to);
+	const old = start.find((b) => b.id === id);
+	if (!old) return blocks;
+	const d = Math.max(1 - old.w, Math.min(max - old.x - old.w, by));
+	if (!d) return blocks;
+	const next = share && d < 0 ? along(start, old) : [];
+	const grown = { ...old, w: old.w + d };
+	let others = start
+		.filter((b) => b !== old)
+		.map((b) => (next.includes(b) ? { ...b, x: b.x + d, w: b.w - d } : b));
+	for (;;) {
+		const all = [grown, ...others];
+		// Four rows are few, so two widgets in a column can also share them as three and one.
+		const pushed = push(all, max, min) ?? (column ? push(all, max, 1) : undefined);
+		if (pushed) return pushed.map(back);
+		const [out] = others.filter((b) => overlaps(b, grown)).sort((a, b) => a.x + a.w - b.x - b.w);
+		others = others.filter((b) => b !== out);
 	}
-	return blocks;
+}
+
+/** Pushes blocks to the right, away from the first one. Not set if they do not all fit. */
+function push<T extends Block>(blocks: T[], max: number, min: number): T[] | undefined {
+	const all = blocks.map((b) => ({ ...b }));
+	const queue = [all[0]];
+	for (let p = queue.shift(); p; p = queue.shift()) {
+		for (const b of all) {
+			if (b === p || !overlaps(b, p)) continue;
+			const end = b.x + b.w;
+			b.x = p.x + p.w;
+			b.w = Math.max(Math.min(min, b.w), end - b.x);
+			if (b.x + b.w > max) return;
+			queue.push(b);
+		}
+	}
+	return all;
 }
 
 /** The best free place for a block: as large as it was, and near to where it was. */
@@ -120,14 +133,8 @@ function freePlace(grid: GridSize, taken: Rect[], block: Rect): Rect | undefined
 	return best;
 }
 
-/** Puts `block` at `x`, `y`. The blocks under it go elsewhere. Not set if they find no place. */
-function put<T extends Block>(
-	grid: GridSize,
-	blocks: T[],
-	block: T,
-	x: number,
-	y: number
-): T[] | undefined {
+/** Puts `block` at `x`, `y`. The blocks under it go to free places, or drop out. */
+function put<T extends Block>(grid: GridSize, blocks: T[], block: T, x: number, y: number): T[] {
 	const at = {
 		...block,
 		x: Math.max(0, Math.min(grid.cols - block.w, x)),
@@ -138,16 +145,14 @@ function put<T extends Block>(
 	const under = others.filter((b) => overlaps(b, at)).sort((a, b) => b.w * b.h - a.w * a.h);
 	for (const b of under) {
 		const free = freePlace(grid, out, b);
-		if (!free) return;
-		out.push({ ...b, ...free });
+		if (free) out.push({ ...b, ...free });
 	}
 	return out;
 }
 
 /**
- * Moves `block` near to `x`, `y`, which can be parts of a cell. It can be a new one. Of the places
- * next to the finger, it takes the one that leaves the fewest holes, so that no other block has to
- * go far away for one cell. Not set if the others find no place.
+ * Moves `block` to the cell next to `x`, `y`, which can be parts of a cell. Its old place stays free
+ * or goes to the blocks beside it, whichever keeps more of the others on the page.
  */
 export function move<T extends Block>(
 	grid: GridSize,
@@ -155,48 +160,14 @@ export function move<T extends Block>(
 	block: T,
 	x: number,
 	y: number
-): T[] | undefined {
-	const own = blocks.some(({ id }) => id === block.id);
-	const starts = own ? [blocks, [...remove(grid, blocks, block.id), block]] : [blocks];
-	let best: T[] | undefined;
-	let most = -Infinity;
-	starts.forEach((start, i) => {
-		for (const dx of [-1, 0, 1]) {
-			const out = put(grid, start, block, Math.round(x) + dx, Math.round(y));
-			if (!out) continue;
-			const score =
-				out.reduce((sum, b) => sum + b.w * b.h, 0) -
-				Math.abs(out[0].x - x) -
-				Math.abs(out[0].y - y) -
-				i / 2;
-			if (score <= most) continue;
-			most = score;
-			best = out;
-		}
-	});
-	return best;
-}
-
-/** Like `move`, for a new block. It comes in smaller if the page is too full for it. */
-export function moveIn<T extends Block>(
-	grid: GridSize,
-	blocks: T[],
-	block: T,
-	x: number,
-	y: number
-): T[] | undefined {
-	for (let w = block.w; w >= Math.min(block.w, minCols(grid)); w--) {
-		for (let h = block.h; h >= Math.min(block.h, minRows(grid)); h--) {
-			const out = move(
-				grid,
-				blocks,
-				{ ...block, w, h },
-				x + (block.w - w) / 2,
-				y + (block.h - h) / 2
-			);
-			if (out) return out;
-		}
-	}
+): T[] {
+	const [col, row] = [Math.round(x), Math.round(y)];
+	const stay = put(grid, blocks, block, col, row);
+	if (!blocks.some(({ id }) => id === block.id)) return stay;
+	const closed = put(grid, remove(grid, blocks, block.id), block, col, row);
+	const worth = (list: T[]) =>
+		list.length * grid.cols * grid.rows + list.reduce((sum, b) => sum + b.w * b.h, 0);
+	return worth(closed) > worth(stay) ? closed : stay;
 }
 
 /** Takes block `id` away. The blocks along one of its sides fill the space. */
@@ -234,6 +205,91 @@ export function add<T extends Block>(grid: GridSize, blocks: T[], block: T): T[]
 		const mine = Math.max(minRows(grid), Math.min(block.h, Math.floor(h / 2)));
 		return replace({ x, y, w, h: h - mine }, { x, y: y + h - mine, w, h: mine });
 	}
+}
+
+/** The largest free place around cell `x`, `y`. Not set if the cell is not free. */
+export function freeAround(
+	{ cols, rows }: GridSize,
+	taken: Rect[],
+	x: number,
+	y: number
+): Rect | undefined {
+	let best: Rect | undefined;
+	for (let left = 0; left <= x; left++) {
+		for (let top = 0; top <= y; top++) {
+			for (let right = x + 1; right <= cols; right++) {
+				for (let bottom = y + 1; bottom <= rows; bottom++) {
+					const rect = { x: left, y: top, w: right - left, h: bottom - top };
+					if (best && rect.w * rect.h <= best.w * best.h) continue;
+					if (isFree(taken, rect)) best = rect;
+				}
+			}
+		}
+	}
+	return best;
+}
+
+/** One place for all of `spots` if they make a rectangle together, else the spots themselves. */
+export function joined(spots: Rect[]): Rect[] {
+	if (spots.length < 2) return spots;
+	const x = Math.min(...spots.map((s) => s.x));
+	const y = Math.min(...spots.map((s) => s.y));
+	const w = Math.max(...spots.map((s) => s.x + s.w)) - x;
+	const h = Math.max(...spots.map((s) => s.y + s.h)) - y;
+	const full = spots.reduce((sum, s) => sum + s.w * s.h, 0) === w * h;
+	return full ? [{ x, y, w, h }] : spots;
+}
+
+/** Puts `block` in the whole of `spot`. What was there drops out. */
+export const fill = <T extends Block>(blocks: T[], block: T, spot: Rect): T[] => [
+	...blocks.filter((b) => !overlaps(b, spot)),
+	{ ...block, x: spot.x, y: spot.y, w: spot.w, h: spot.h }
+];
+
+/** This near to a side of a block, as a part of its size, a new block goes beside it. */
+const BESIDE = 0.25;
+
+/**
+ * Drops a new block at `x`, `y`, which can be parts of a cell. It takes the whole of the free place
+ * there. On a block, it takes its place, or a part of it when it is near to a side. No other block
+ * moves, so that the user always knows what a drop does.
+ */
+export function drop<T extends Block>(
+	grid: GridSize,
+	blocks: T[],
+	block: T,
+	x: number,
+	y: number
+): T[] {
+	const at = {
+		x: Math.max(0, Math.min(grid.cols - 1, Math.floor(x))),
+		y: Math.max(0, Math.min(grid.rows - 1, Math.floor(y)))
+	};
+	const under = blocks.find((b) => overlaps(b, { ...at, w: 1, h: 1 }));
+	if (!under) {
+		const free = freeAround(grid, blocks, at.x, at.y);
+		return free ? fill(blocks, block, free) : blocks;
+	}
+	const sides: { side: Edge; near: number }[] = [];
+	const [u, v] = [(x - under.x) / under.w, (y - under.y) / under.h];
+	if (under.w >= 2 * minCols(grid)) {
+		sides.push({ side: 'left', near: u }, { side: 'right', near: 1 - u });
+	}
+	if (under.h >= 2 * minRows(grid)) {
+		sides.push({ side: 'top', near: v }, { side: 'bottom', near: 1 - v });
+	}
+	const nearest = sides.sort((a, b) => a.near - b.near)[0];
+	if (!nearest || nearest.near > BESIDE) return fill(blocks, block, under);
+	const { side } = nearest;
+	const { to, back, min } = turned(grid, side);
+	const old = to(under);
+	const mine = Math.max(min, Math.min(to(block).w, Math.floor(old.w / 2)));
+	const kept = back({ ...old, w: old.w - mine });
+	const { x: left, y: top, w, h } = back({ ...old, x: old.x + old.w - mine, w: mine });
+	return [
+		...blocks.map((b) => (b === under ? kept : b)),
+		{ ...block, ...{ x: left, y: top, w, h } }
+	];
 }
 
 /** A line that the user can pull: one side of a block. `length` is in cells, along the line. */
