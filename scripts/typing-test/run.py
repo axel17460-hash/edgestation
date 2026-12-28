@@ -199,7 +199,7 @@ def main():
     item = {"id": "page", "widget": "url", "x": 0, "y": 0, "w": 8, "h": 2,
             "settings": {"url": f"http://127.0.0.1:{PORT}/", "layout": "desktop"}}
     settings = {"pages": [{"id": "home", "name": "Home", "cols": 8, "rows": 2, "items": [item]}],
-                "ambientIntroduced": True, "communityIntroduced": True}
+                "ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
 

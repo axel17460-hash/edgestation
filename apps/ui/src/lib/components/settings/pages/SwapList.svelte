@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import { cellStyle, gridStyle } from '#lib/layout/grid.ts';
@@ -8,6 +9,7 @@
 	import { edgeNow } from '#lib/state/edge-now.svelte.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
 	import { asked, askOnEdge } from '#lib/state/settings.svelte.ts';
+	import { startTutorialOnEdge } from '#lib/tauri/events.ts';
 	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
 
 	/** What the user taught the Edge for `page`, one sentence each. */
@@ -39,7 +41,12 @@
 </script>
 
 <section class="mt-8 grid gap-3">
-	<h2 class="text-sm font-medium">What changes on this page</h2>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h2 class="text-sm font-medium">What changes on this page</h2>
+		<Button variant="outline" onclick={() => startTutorialOnEdge().catch(console.error)}>
+			<GraduationCap />Practice on the Edge
+		</Button>
+	</div>
 	{#each page.swaps ?? [] as swap (swap.id)}
 		{@const { places } = show(page, [swap])}
 		<div class="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3.5">
