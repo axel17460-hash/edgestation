@@ -13,7 +13,7 @@
 	"adapt": {
 		"ratio": 1.778,
 		"arrives": true,
-		"when": "Video"
+		"when": "a video plays"
 	},
 	"idle": true,
 	"permissions": ["video"]

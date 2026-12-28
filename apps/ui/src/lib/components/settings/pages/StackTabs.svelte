@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
-	import { beside, type Side } from '#lib/layout/areas.ts';
+	import { beside, type Side } from '#lib/layout/stacks.ts';
 	import { cellStyle } from '#lib/layout/grid.ts';
 	import type { Placement } from '#lib/layout/types.ts';
 	import { widgetName } from '#lib/widgets/installed.svelte.ts';

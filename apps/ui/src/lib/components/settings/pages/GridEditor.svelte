@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { addBeside, isArea, removeBeside, type Side } from '#lib/layout/areas.ts';
+	import { addBeside, removeBeside, type Side } from '#lib/layout/stacks.ts';
 	import { gridPitch, trackCellDrag } from '#lib/layout/drag.ts';
 	import { dragRect, isFree, swapRects, type DragMode } from '#lib/layout/grid.ts';
 	import { movePlacements, removePlacement } from '#lib/layout/pages.ts';
@@ -15,14 +15,18 @@
 
 	let {
 		page,
-		selected,
+		selected = [],
 		onselect,
+		onsettings = onselect,
 		ondragstart
 	}: {
 		page: Page;
-		selected?: string;
-		/** The user clicked a widget or its settings button, which shows only if it has settings. */
+		/** The ids of the widgets that stand out. */
+		selected?: string[];
+		/** The user clicked a widget. */
 		onselect: (id: string) => void;
+		/** The user clicked its settings button, which shows only if it has settings. */
+		onsettings?: (id: string) => void;
 		/** A move or a resize of a widget started. */
 		ondragstart: () => void;
 	} = $props();
@@ -35,7 +39,6 @@
 	const isWaiting = (item: Placement) => !page.items.some((saved) => saved.id === item.id);
 
 	const configurable = (item: Placement) =>
-		isArea(item) ||
 		hasSettings(
 			installed.current.find((w) => w.id === item.widget),
 			item.settings
@@ -105,10 +108,10 @@
 				rect={draft?.moves?.[item.id] ?? (dragging && draft ? draft.rect : item)}
 				invalid={dragging ? !draft?.moves : isWaiting(item)}
 				{dragging}
-				selected={item.id === selected}
+				selected={selected.includes(item.id)}
 				ondrag={(event, mode) => drag(event, item, mode)}
 				onremove={() => remove(item)}
-				onsettings={configurable(item) && !isWaiting(item) ? () => onselect(item.id) : undefined}
+				onsettings={configurable(item) && !isWaiting(item) ? () => onsettings(item.id) : undefined}
 			/>
 		{/each}
 		{#if !ambient && !draft}
@@ -121,7 +124,7 @@
 						picking = true;
 					}}
 					onremove={(id) => editPage(page.id, (p) => removeBeside(p, item.id, id))}
-					{onselect}
+					onselect={onsettings}
 				/>
 			{/each}
 		{/if}

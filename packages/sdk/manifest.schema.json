@@ -49,11 +49,11 @@
 		},
 		"idle": {
 			"type": "boolean",
-			"description": "true when the widget calls api.idle. Only these widgets can be set to show only while they have something to show."
+			"description": "true when the widget calls api.idle. Only these widgets can change a page while they have something to show."
 		},
 		"adapt": {
 			"type": "object",
-			"description": "How the widget takes part when a page shares its space by what goes on. The sizes are in cells of a page of 8 x 2 cells.",
+			"description": "How the widget takes part when a page changes by what goes on. The sizes are in cells of a page of 8 x 2 cells.",
 			"additionalProperties": false,
 			"properties": {
 				"least": {
@@ -62,7 +62,7 @@
 				},
 				"best": {
 					"$ref": "#/properties/size",
-					"description": "The size that the widget likes while it has news. The default is size."
+					"description": "The size that the widget likes. Widgets share space by it. The default is size."
 				},
 				"ratio": {
 					"type": "number",
@@ -71,12 +71,12 @@
 				},
 				"arrives": {
 					"type": "boolean",
-					"description": "true when the widget can come to a page by itself, while it has something to show. It stays away until it calls api.idle."
+					"description": "true when the Edge can offer the widget while it has something to show. It runs out of view on each page, to tell that with api.idle."
 				},
 				"replaces": {
 					"type": "array",
 					"items": { "type": "string" },
-					"description": "The ids of the widgets that this one stands in for, while it has something to show."
+					"description": "The ids of the widgets of the same program. A new placement gets their settings."
 				},
 				"live": {
 					"const": "media",
@@ -84,7 +84,7 @@
 				},
 				"when": {
 					"type": "string",
-					"description": "What goes on while the widget has something to show, in a word or two, such as Discord call. Settings names it so. The default is the name of the widget."
+					"description": "What goes on while the widget has something to show, as the end of a sentence that starts with While, such as: you are on a Discord call. The default is made of the name of the widget."
 				}
 			}
 		},

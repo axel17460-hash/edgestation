@@ -95,11 +95,10 @@ export interface WidgetApi {
 	 */
 	loading<T>(task: Promise<T>): Promise<T>;
 	/**
-	 * Tells the host if the widget has nothing to show now, for example no call or no download. A
-	 * contextual area can hide the widget then, and show another one or give its space away. The
-	 * widget stays mounted while it is hidden, so it can call `idle(false)` to come back. In other
-	 * places, this changes nothing, so still draw an empty state. A widget is not idle until it
-	 * says so. Set `idle` in the manifest too.
+	 * Tells the host if the widget has nothing to show now, for example no call or no download. The
+	 * user can choose what a page shows while it has something. The widget stays mounted while it is
+	 * hidden, so it can call `idle(false)` to come in. It can also show while it is idle, so still
+	 * draw an empty state. A widget is not idle until it says so. Set `idle` in the manifest too.
 	 */
 	idle(value: boolean): void;
 	/**

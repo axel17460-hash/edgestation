@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
-	import { stackOf } from '#lib/layout/areas.ts';
+	import { tick } from 'svelte';
+	import { stackOf } from '#lib/layout/stacks.ts';
 	import { cellStyle } from '#lib/layout/grid.ts';
 	import type { Placement } from '#lib/layout/types.ts';
 	import { loadWidget } from '#lib/widgets/loader.ts';
@@ -9,22 +9,15 @@
 	import { isFreeSwipe, SLOP_PX } from './swipe-start.ts';
 
 	/**
-	 * A widget or a contextual area with other widgets above and below it, all in its cells. The one
-	 * below comes in with a swipe up of one finger, and the one above with a swipe down.
+	 * A widget with other widgets above and below it, all in its cells. The one below comes in with a swipe up of one finger, and the one above with a swipe down.
 	 */
 	let {
 		item,
-		home,
 		paused,
 		started,
 		hidden = false
 	}: {
 		item: Placement;
-		/**
-		 * The widget in the middle. For a contextual area, it is the one that the programs in use ask
-		 * for. Without one, the cells stay empty.
-		 */
-		home?: Placement;
 		paused: boolean;
 		started: boolean;
 		/** Hides all of it, but keeps its widgets mounted. */
@@ -46,11 +39,11 @@
 	let root: HTMLElement;
 	let height = $state(0);
 
-	const stack = $derived(stackOf(item, home));
+	const stack = $derived(stackOf(item));
 	const stacked = $derived(stack.length > 1);
 	/** The widget that the user swiped to, by id. */
 	let picked = $state<string>();
-	const current = $derived((picked && stack.find(({ id }) => id === picked)) || home);
+	const current = $derived((picked && stack.find(({ id }) => id === picked)) || item);
 	/**
 	 * The widgets to keep mounted out of view, by id. These are the ones that the user swiped away
 	 * from, so a swipe back is instant, and the ones that a swipe can bring now.
@@ -79,47 +72,22 @@
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => () => clearTimeout(settle));
 
-	function stop() {
-		clearTimeout(settle);
-		touch = null;
-		other = undefined;
-		dragging = settling = false;
-		offset = 0;
-	}
-
-	// A contextual area follows the programs again when they ask for another widget.
-	const asked = $derived(home?.id);
-	$effect.pre(() => {
-		void asked;
-		untrack(() => {
-			picked = undefined;
-			kept = [];
-			stop();
-		});
-	});
-
 	const sliding = $derived(!!other || dragging || settling);
 	$effect(() => {
 		setPartMoving(root, sliding);
 		return () => setPartMoving(root, false);
 	});
 	$effect(() => {
-		void current?.id;
+		void current.id;
 		layoutChanged();
 	});
 
-	/** The ids of the widgets that show only while they have something to show. */
-	const waiting = $derived(
-		(item.contexts ?? []).filter(({ widget, whenBusy }) => widget && whenBusy).map(({ id }) => id)
-	);
-	const mounted = $derived([
-		// These stay mounted, to tell when they have something to show.
-		...(item.contexts ?? []).filter(({ id }) => waiting.includes(id)),
-		...stack.filter(
-			({ id }) =>
-				!waiting.includes(id) && (id === current?.id || id === other?.id || kept.includes(id))
+	const mounted = $derived(
+		// The widget of the page stays mounted, to tell when it has something to show.
+		stack.filter(
+			({ id }) => id === item.id || id === current.id || id === other?.id || kept.includes(id)
 		)
-	]);
+	);
 
 	/**
 	 * The widgets that a native view or a floating video covers. It takes every touch, so these
@@ -148,7 +116,7 @@
 
 	/** The widget that is 1 place below the current one, or above it for -1. */
 	const neighbor = (side: number): Placement | undefined =>
-		stack[stack.findIndex(({ id }) => id === current?.id) + side];
+		stack[stack.findIndex(({ id }) => id === current.id) + side];
 
 	/** Brings the widget on `side` into view, out of the view at that side. */
 	function bring(side: number) {
@@ -160,7 +128,7 @@
 	function snap(turn: boolean) {
 		dragging = false;
 		offset = 0;
-		if (turn && other && current) {
+		if (turn && other) {
 			keep([current.id, other.id]);
 			const { id, side } = other;
 			other = { id: current.id, side: -side };
@@ -190,7 +158,7 @@
 	function start(e: TouchEvent) {
 		// Two fingers turn the page.
 		if (e.touches.length > 1) return cancel();
-		if (!stacked || !current) return;
+		if (!stacked) return;
 		const path = e.composedPath();
 		const { identifier: id, clientX: x, clientY: y } = e.changedTouches[0];
 		touch = {
@@ -278,19 +246,19 @@
 	style={cellStyle(item)}
 >
 	{#each mounted as widget (widget.id)}
-		{@const here = widget.id === current?.id}
+		{@const here = widget.id === current.id}
 		{@const beside = widget.id === other?.id}
 		<StackCard
 			{widget}
 			{started}
-			paused={paused || !(here || beside || waiting.includes(widget.id))}
+			paused={paused || !(here || beside || widget.id === item.id)}
 			hidden={hidden || (!here && !beside)}
 			handle={hasHandle(widget.widget)}
 			y={here ? offset : beside ? offset + other!.side * (height + GAP) : height + GAP}
 			slide={dragging || !sliding ? 'none' : SNAP}
 		/>
 	{/each}
-	{#if stacked && current}
+	{#if stacked}
 		{#if hasHandle(current.widget)}
 			<!-- A native view takes the touches on its card, so this strip takes the swipes. -->
 			<button class="absolute inset-y-0 right-0 w-8" aria-label="Next widget" onclick={next}

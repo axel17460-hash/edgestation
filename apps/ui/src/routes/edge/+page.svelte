@@ -8,6 +8,7 @@
 	import EdgeGlass from '#lib/components/edge/EdgeGlass.svelte';
 	import PageCarousel from '#lib/components/edge/PageCarousel.svelte';
 	import ProgramPages from '#lib/components/edge/ProgramPages.svelte';
+	import Teach from '#lib/components/edge/Teach.svelte';
 	import UpdatePrompt from '#lib/components/edge/UpdatePrompt.svelte';
 	import { setGlassCards } from '#lib/glass/cards.ts';
 	import { tellEverything, tellOpen } from '#lib/programs/now.ts';
@@ -193,7 +194,7 @@
 		pages={pages.current}
 		direction={pageDirection.current}
 		transition={pageTransition.current}
-		adapting
+		swapping
 		onturn={(index) => (openPage = index)}
 	/>
 	<ProgramPages
@@ -201,6 +202,11 @@
 		shown={pages.current[openPage]?.id}
 		onshow={(id) => carousel.show(id)}
 	/>
+	{#if pages.current[openPage]}
+		{#key pages.current[openPage].id}
+			<Teach page={pages.current[openPage]} />
+		{/key}
+	{/if}
 	{#if frozen}
 		<!-- Web views draw above the page, so they leave a hole for the badge (see `overlay`). -->
 		<div

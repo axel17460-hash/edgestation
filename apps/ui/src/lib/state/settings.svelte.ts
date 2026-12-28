@@ -1,6 +1,7 @@
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { DEFAULT_AMBIENT_PAGES, DEFAULT_PAGES } from '#lib/layout/defaults.ts';
 import type { Page } from '#lib/layout/types.ts';
+import { upgradePages } from '#lib/layout/upgrade.ts';
 import type { ShortcutAction, ShortcutChanges } from '#lib/shortcuts/actions.ts';
 import { type BackgroundFrame, DEFAULT_FRAME } from '#lib/theme/background.ts';
 import { DEFAULT_THEME } from '#lib/theme/presets.ts';
@@ -85,8 +86,20 @@ export interface GlassInterval {
 const GLASS_INTERVAL: GlassInterval = { active: 33, idle: 80 };
 
 export const edgeGlassInterval = persisted<GlassInterval>('edgeGlassInterval', GLASS_INTERVAL);
-export const pages = persisted<Page[]>('pages', DEFAULT_PAGES);
-/** The widgets that show on each page whose layout is locked, by page id (see `Steady`). */
+export const pages = persisted<Page[]>('pages', DEFAULT_PAGES, upgradePages);
+
+/** Asks on the Edge what to show when something new starts. */
+export const askOnEdge = persisted<boolean>('askOnEdge', true);
+/** What the Edge asked about already, by moment (see `momentKey`). */
+export interface Asked {
+	/** What it is about, for Settings. */
+	name: string;
+	/** How often it asked. `Infinity` can not be saved, so `never` tells that the user said no. */
+	times: number;
+	never?: true;
+}
+export const asked = persisted<Record<string, Asked>>('asked', {});
+/** The swaps that show on each page whose layout is locked, by page id (see `Steady`). */
 export const lockedLayouts = persisted<Record<string, string[]>>('lockedLayouts', {});
 export const pageDirection = persisted<PageDirection>('pageDirection', 'horizontal');
 export const pageTransition = persisted<PageTransition>('pageTransition', 'slide');

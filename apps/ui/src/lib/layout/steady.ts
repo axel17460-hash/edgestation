@@ -4,9 +4,9 @@ export const TOUCH_MS = 3000;
 export const START_MS = 5000;
 
 /**
- * Keeps the widgets of a page that adapts from jumping around. It gets the ids of the widgets that
- * have something to show (`update`), and tells which ones to show (`show`):
- * - a widget comes in at once, and leaves only after `patience` ms with nothing to show,
+ * Keeps the widgets of a page from jumping around. It gets the ids of the swaps whose moment goes on
+ * (`update`), and tells which ones to show (`show`):
+ * - a swap comes in at once, and leaves only after `patience` ms without its moment,
  * - with the first one that leaves, the others that wait leave too, so the page changes once,
  * - nothing changes while the user touches the screen (`touched`) or while the layout is locked.
  */
@@ -42,7 +42,12 @@ export class Steady {
 		this.#touched = Date.now();
 	}
 
-	/** Keeps the widgets `ids` until it is called without them. */
+	/** Shows what goes on at once, for a user who just changed the swaps. */
+	follow() {
+		if (!this.#locked) this.#set(this.#wanted);
+	}
+
+	/** Keeps the swaps `ids` until it is called without them. */
 	lock(ids: readonly string[] | undefined) {
 		this.#locked = !!ids;
 		if (ids) this.#set(new Set(ids));

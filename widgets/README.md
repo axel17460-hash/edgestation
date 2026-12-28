@@ -48,7 +48,7 @@ Only `name` is required. `main` defaults to `main.js`. `size` is the default siz
 
 ### Pages that follow the user
 
-A page of the Edge is as the user made it, until a widget needs room that it does not have there, for example a video that comes by itself. Then a widget with nothing to show (`api.idle(true)`) leaves, one that has something (`api.idle(false)`) gets the space it likes, and the others make room. `adapt` says how the widget takes part. All of it is optional, and sizes are in cells of an 8 × 2 page:
+A page of the Edge is as the user made it. The user can choose that some widgets make way for others while something goes on: a program is open, or a widget has something to show (`api.idle(false)`). `adapt` says how the widget takes part. All of it is optional, and sizes are in cells of an 8 × 2 page:
 
 ```json
 "adapt": {
@@ -59,12 +59,12 @@ A page of the Edge is as the user made it, until a widget needs room that it doe
 ```
 
 - `least`: the smallest size that is still useful. Defaults to half of `size`.
-- `best`: the size it likes while it has something to show. Defaults to `size`.
+- `best`: the size it likes. Widgets that come in together share the space by it. Defaults to `size`.
 - `ratio`: for a widget that is one picture, its width divided by its height.
-- `arrives`: `true` when it can come to a page by itself while it has something to show. It stays away until it calls `api.idle`.
-- `replaces`: the ids of the widgets it stands in for meanwhile. It gets their settings of the same name.
+- `arrives`: `true` when the Edge can offer it while it has something to show. The widget then runs out of view on each page, to tell that with `api.idle`.
+- `replaces`: the ids of the widgets of the same program. A new placement gets their settings of the same name.
 - `live`: `media` when it has something to show only while something plays. The app follows that, so the widget needs no `api.idle`.
-- `when`: what goes on while it has something to show, in a word or two, such as `Discord call`. Settings names it so. Defaults to the name of the widget.
+- `when`: what goes on while it has something to show, as the end of a sentence that starts with While, such as `you are on a Discord call`. Defaults to the name of the widget and `has something to show`.
 
 ## Settings
 
@@ -157,7 +157,7 @@ The API is intentionally small for now; it will grow.
 | `scrollbars(el)`             | Gives the scrolling element `el` the app's overlay scrollbars instead of the native ones (see below). Returns a function that removes them.                                                                          |
 | `guard(fn)`                  | Wraps an event handler so an error in it shows the widget's error card.                                                                                                                                              |
 | `loading(task)`              | Shows that the widget is loading until the promise `task` settles: dots for the first load, a bar along the top of the card after that (see below). Returns `task`.                                                  |
-| `idle(value)`                | Tells if the widget has nothing to show now, so that a contextual area, or a page that adapts, can hide it. Needs `"idle": true` in the manifest to be offered.                                                      |
+| `idle(value)`                | Tells if the widget has nothing to show now, so that a page can change while it has something. Needs `"idle": true` in the manifest.                                                                                 |
 | `onDispose(fn)`              | Runs `fn` when the widget unmounts.                                                                                                                                                                                  |
 
 ### `api.system()`

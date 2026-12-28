@@ -28,7 +28,7 @@ export class ProgramList {
 	without(taken: string[]): OpenProgram[] {
 		const used = this.#pages().flatMap((page) => [
 			...(page.programs ?? []),
-			...page.items.flatMap((item) => item.contexts?.flatMap(({ program }) => program ?? []) ?? [])
+			...(page.swaps ?? []).flatMap(({ when }) => ('program' in when ? [when.program] : []))
 		]);
 		const seen = new Set(taken);
 		return [...this.#open, ...used]
