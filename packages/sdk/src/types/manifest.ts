@@ -23,6 +23,11 @@ export interface WidgetAdapt {
 	 * (`api.idle(false)`). It runs out of view, to tell that.
 	 */
 	arrives?: boolean;
+	/**
+	 * Set it to `true` when the widget shows only while it has something to show. The rest of the time
+	 * the widgets beside it take its space. The user can turn it off for each placement.
+	 */
+	comesAndGoes?: boolean;
 	/** The ids of the widgets of the same program. A new placement gets their settings. */
 	replaces?: string[];
 	/** Set it to `media` when the widget has something to show only while music or a video plays. */

@@ -17,10 +17,10 @@ export interface Placement extends Rect {
 	/** The id of the browser profile for its `api.webview` views. Not set for Default. */
 	profile?: string;
 	/**
-	 * It shows only while it has something to show, such as a call. The rest of the time the widgets
-	 * beside it take its space (see `present`).
+	 * True if it shows only while it has something to show, such as a call. The rest of the time the
+	 * widgets beside it take its space (see `present`). Not set for what the manifest says.
 	 */
-	comesAndGoes?: true;
+	comesAndGoes?: boolean;
 	/**
 	 * The widgets above and below it. A swipe down shows the one above, and a swipe up the one below.
 	 * They fill its cells, so their rects are not used. The first one is the nearest.

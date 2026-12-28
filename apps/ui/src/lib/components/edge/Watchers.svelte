@@ -83,7 +83,7 @@
 
 	/* The widgets. */
 
-	const asked = $derived(new Set([...linkedWidgets(pages), ...comingWidgets(pages)]));
+	const asked = $derived(new Set([...linkedWidgets(pages), ...comingWidgets(pages, manifests)]));
 	const watched = $derived(
 		installed.current.filter(
 			(widget) =>

@@ -20,9 +20,10 @@
 		type Edge
 	} from '#lib/layout/arrange.ts';
 	import { isFree, overlaps } from '#lib/layout/grid.ts';
+	import { comesAndGoes } from '#lib/layout/moments.ts';
 	import type { GridSize, Placement, Rect } from '#lib/layout/types.ts';
 	import { removeIn } from '#lib/lists.ts';
-	import { widgetName } from '#lib/widgets/installed.svelte.ts';
+	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
 
 	let {
 		grid,
@@ -134,6 +135,7 @@
 		save(fill(items, item, target));
 	}
 
+	const manifests = $derived(new Map(installed.current.map((widget) => [widget.id, widget])));
 	const gap = $derived(large ? 12 : 4);
 	const now = $derived(drag?.after ?? items);
 	const held = $derived(drag?.moved ? drag.block : undefined);
@@ -405,7 +407,7 @@
 						class={['bg-primary', large ? 'size-14' : 'size-6'].join(' ')}
 					/>
 					<span class="max-w-full truncate font-medium">{widgetName(item.widget)}</span>
-					{#if item.comesAndGoes}
+					{#if comesAndGoes(item, manifests)}
 						<span class={['text-muted-foreground', large && 'text-lg']}>Comes and goes</span>
 					{/if}
 					{#if large && others.length}

@@ -10,6 +10,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import WidgetGlyph from '#lib/components/WidgetGlyph.svelte';
 	import {
+		comesAndGoes,
 		isLinked,
 		linksText,
 		momentClause,
@@ -158,9 +159,9 @@
 			{#if single && comes}
 				<button
 					type="button"
-					class={chip(!!single.comesAndGoes)}
-					aria-pressed={!!single.comesAndGoes}
-					onclick={() => single && change(toggleComing(draft.items, single.id), aside)}
+					class={chip(comesAndGoes(single, manifests))}
+					aria-pressed={comesAndGoes(single, manifests)}
+					onclick={() => single && change(toggleComing(draft.items, single.id, manifests), aside)}
 				>
 					<span class="truncate">Only while {momentClause(single.widget, manifests)}</span>
 				</button>

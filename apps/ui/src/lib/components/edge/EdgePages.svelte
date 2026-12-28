@@ -171,7 +171,7 @@
 		return () => clearInterval(timer);
 	});
 	/** The pages without the widgets that have nothing to show now. */
-	const showing = $derived(pages.map((page) => present(page, on)));
+	const showing = $derived(pages.map((page) => present(page, on, manifests)));
 	const linked = $derived({ programs: linkedPrograms(pages), widgets: linkedWidgets(pages) });
 	const fresh = $derived(front && !linked.programs.has(front.file) ? front : undefined);
 

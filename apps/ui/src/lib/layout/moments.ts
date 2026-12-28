@@ -108,18 +108,24 @@ export const linkedPrograms = (pages: Page[]) =>
 export const linkedWidgets = (pages: Page[]) =>
 	new Set(pages.flatMap(({ moments }) => moments ?? []));
 
+/** True if the placement shows only while its widget has something to show. */
+export function comesAndGoes(item: Placement, manifests: Manifests): boolean {
+	const manifest = manifests.get(item.widget);
+	return tells(manifest) && (item.comesAndGoes ?? !!manifest?.adapt?.comesAndGoes);
+}
+
 /** The widgets that show only while they have something to show, on one of `pages`. */
-export const comingWidgets = (pages: Page[]) =>
+export const comingWidgets = (pages: Page[], manifests: Manifests) =>
 	new Set(
 		pages.flatMap(({ items }) =>
-			items.filter((item) => item.comesAndGoes).map(({ widget }) => widget)
+			items.filter((item) => comesAndGoes(item, manifests)).map(({ widget }) => widget)
 		)
 	);
 
 /** The page as it shows now: without the widgets that wait for something to show. */
-export function present(page: Page, on: readonly string[]): Page {
+export function present(page: Page, on: readonly string[], manifests: Manifests): Page {
 	const gone = page.items.filter(
-		(item) => item.comesAndGoes && !on.includes(widgetKey(item.widget))
+		(item) => comesAndGoes(item, manifests) && !on.includes(widgetKey(item.widget))
 	);
 	if (!gone.length) return page;
 	return { ...page, items: gone.reduce((items, { id }) => remove(page, items, id), page.items) };
@@ -131,12 +137,10 @@ export const toggleProgram = (programs: PageProgram[] = [], { file, name }: Page
 		: [...programs, { file, name }];
 
 /** Lets widget `id` come and go with what it shows, or stay. */
-export const toggleComing = (items: Placement[], id: string): Placement[] =>
-	items.map((item) => {
-		if (item.id !== id) return item;
-		const { comesAndGoes, ...rest } = item;
-		return comesAndGoes ? rest : { ...rest, comesAndGoes: true };
-	});
+export const toggleComing = (items: Placement[], id: string, manifests: Manifests): Placement[] =>
+	items.map((item) =>
+		item.id === id ? { ...item, comesAndGoes: !comesAndGoes(item, manifests) } : item
+	);
 
 export const toggleMoment = (moments: string[] = [], widget: string) =>
 	moments.includes(widget) ? moments.filter((id) => id !== widget) : [...moments, widget];

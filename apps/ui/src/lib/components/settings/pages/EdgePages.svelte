@@ -23,7 +23,7 @@
 	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
 	import { finer } from '#lib/layout/arrange.ts';
-	import { momentClause, tells, toggleComing } from '#lib/layout/moments.ts';
+	import { comesAndGoes, momentClause, tells, toggleComing } from '#lib/layout/moments.ts';
 	import { newWidget } from '#lib/layout/new-placement.ts';
 	import { placementsOf } from '#lib/layout/pages.ts';
 	import { addBeside, removeBeside, type Side } from '#lib/layout/stacks.ts';
@@ -217,11 +217,12 @@
 	{/if}
 </p>
 {#if single && tells(manifests.get(single.widget))}
-	{@const { id, widget, comesAndGoes } = single}
+	{@const { id, widget } = single}
+	{@const comes = comesAndGoes(single, manifests)}
 	<label class="mb-3 flex items-center gap-3 text-sm">
 		<Switch
 			bind:checked={
-				() => !!comesAndGoes, () => edit((p) => ({ ...p, items: toggleComing(p.items, id) }))
+				() => comes, () => edit((p) => ({ ...p, items: toggleComing(p.items, id, manifests) }))
 			}
 		/>
 		Show {widgetName(widget)} only while {momentClause(widget, manifests)}
