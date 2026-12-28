@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { claim, linksName, linksText, pick } from './moments';
+import { claim, linksName, linksText, pick, present } from './moments';
 import type { Page } from './types';
 
 const program = (file: string) => ({ file, name: file.toUpperCase() });
@@ -34,6 +34,18 @@ it('picks the page of the last thing that started', () => {
 	expect(picked(PAGES, 'widget:call', 'widget:video')).toBe('call');
 	expect(picked(PAGES, 'widget:video', 'widget:call')).toBe('video');
 	expect(picked(PAGES, 'program:deadlock', 'widget:call')).toBe('games');
+});
+
+it('gives the space of a widget that waits to the one on its left', () => {
+	const item = (id: string, x: number, comes = false) => ({
+		...{ id, widget: id, x, y: 0, w: 4, h: 4, ...(comes && { comesAndGoes: true as const }) }
+	});
+	const home = { ...page('home'), items: [item('a', 0), item('call', 4, true), item('b', 8)] };
+	expect(present(home, []).items).toMatchObject([
+		{ id: 'a', x: 0, w: 8 },
+		{ id: 'b', x: 8, w: 4 }
+	]);
+	expect(present(home, ['widget:call'])).toBe(home);
 });
 
 it('takes a program away from the other page for the same moments', () => {

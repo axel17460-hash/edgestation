@@ -32,6 +32,7 @@
 		onchange,
 		waiting = $bindable(),
 		picked = $bindable(0),
+		single = $bindable(),
 		extra
 	}: {
 		grid: GridSize;
@@ -46,6 +47,8 @@
 		waiting?: Placement;
 		/** How many places the user picked for new widgets. */
 		picked?: number;
+		/** The picked widget, if it is only one. */
+		single?: Placement;
 		/** More to show on each widget. */
 		extra?: Snippet<[Placement]>;
 	} = $props();
@@ -85,6 +88,7 @@
 	const targets = $derived(joined(spots));
 	$effect(() => {
 		picked = targets.length;
+		single = mine;
 	});
 	const cellAt = (event: MouseEvent) => {
 		const { left, top, cell } = measure();
@@ -401,6 +405,9 @@
 						class={['bg-primary', large ? 'size-14' : 'size-6'].join(' ')}
 					/>
 					<span class="max-w-full truncate font-medium">{widgetName(item.widget)}</span>
+					{#if item.comesAndGoes}
+						<span class={['text-muted-foreground', large && 'text-lg']}>Comes and goes</span>
+					{/if}
 					{#if large && others.length}
 						<span class="max-w-full truncate text-lg text-muted-foreground">
 							+ {others.map(({ widget }) => widgetName(widget)).join(', ')}

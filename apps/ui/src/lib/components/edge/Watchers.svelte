@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
+		comingWidgets,
 		isMusic,
 		linkedPrograms,
 		linkedWidgets,
@@ -82,7 +83,7 @@
 
 	/* The widgets. */
 
-	const asked = $derived(linkedWidgets(pages));
+	const asked = $derived(new Set([...linkedWidgets(pages), ...comingWidgets(pages)]));
 	const watched = $derived(
 		installed.current.filter(
 			(widget) =>
