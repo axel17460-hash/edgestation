@@ -30,6 +30,7 @@ Only `http` and `https` URLs open; anything else shows the widget's error card. 
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | `mobile`     | `true` asks for the site's mobile version, which fits narrow cells better. See [below](#mobile-version).                 |
 | `homeButton` | `true` shows a round Home button above the keyboard button while the view is away from `url`, which takes it back there. |
+| `muted`      | `true` makes no sound come out of the page (Windows).                                                                    |
 
 ```js
 api.webview(el, 'https://en.wikipedia.org/', { mobile: true, homeButton: true });

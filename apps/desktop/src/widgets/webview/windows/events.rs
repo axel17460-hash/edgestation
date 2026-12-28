@@ -3,6 +3,23 @@ use tauri::{Runtime, Webview, Window};
 
 use crate::widgets::webview::open::PageLoad;
 
+/// Makes no sound come out of `webview`, also from the pages that it loads later.
+pub fn mute<R: Runtime>(webview: &Webview<R>) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_8;
+    use windows::core::Interface;
+
+    webview.with_webview(|platform| {
+        // SAFETY: the controller is alive while its webview is, and this runs on its thread.
+        let _ = unsafe {
+            platform
+                .controller()
+                .CoreWebView2()
+                .and_then(|core| core.cast::<ICoreWebView2_8>())
+                .and_then(|core| core.SetIsMuted(true))
+        };
+    })
+}
+
 /// Sends each page load of `webview` to `on_load`, once when it starts and once when it ends,
 /// with or without success. A redirect starts the same load again. Links inside a page that load
 /// nothing new do not count. The start of the blank first page is not sent, so its end has no

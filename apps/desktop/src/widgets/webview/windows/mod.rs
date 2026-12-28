@@ -14,7 +14,7 @@ use windows::Win32::UI::Controls::RegisterTouchHitTestingWindow;
 use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, TOUCH_HIT_TESTING_NONE};
 
 pub use capture::capture;
-pub use events::{keep_fullscreen, report_loads, report_sources};
+pub use events::{keep_fullscreen, mute, report_loads, report_sources};
 pub use profiles::release;
 pub use shape::shape;
 pub use text_fields::report_text_fields;

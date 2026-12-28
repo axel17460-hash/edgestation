@@ -1,7 +1,7 @@
 {
 	"$schema": "../../packages/sdk/manifest.schema.json",
 	"name": "URL",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"description": "Any web page: set its address in the widget's settings. Sign-ins last across restarts. Once you follow a link, a Home button in its corner takes it back to that page. It takes the touches on its area, so swipe pages from outside it.",
 	"author": "EdgeStation",
 	"main": "dist/main.js",
@@ -23,6 +23,17 @@
 			"options": [
 				{ "value": "desktop", "label": "Desktop" },
 				{ "value": "mobile", "label": "Mobile (for narrow cells)" }
+			]
+		},
+		{
+			"key": "sound",
+			"label": "Sound",
+			"type": "select",
+			"default": "auto",
+			"options": [
+				{ "value": "auto", "label": "Automatic (off for Discord)" },
+				{ "value": "on", "label": "On" },
+				{ "value": "off", "label": "Off" }
 			]
 		}
 	]
