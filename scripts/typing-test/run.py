@@ -52,6 +52,8 @@ user32.GetWindowRect.argtypes = [HWND, c.POINTER(w.RECT)]
 user32.GetWindowThreadProcessId.argtypes = [HWND, c.POINTER(w.DWORD)]
 user32.SetWindowPos.argtypes = [HWND, HWND] + [c.c_int] * 4 + [c.c_uint]
 user32.IsWindowVisible.argtypes = [HWND]
+user32.WindowFromPoint.restype = HWND
+user32.WindowFromPoint.argtypes = [w.POINT]
 ENUM = c.WINFUNCTYPE(w.BOOL, HWND, w.LPARAM)
 user32.EnumWindows.argtypes = [ENUM, w.LPARAM]
 user32.EnumChildWindows.argtypes = [HWND, ENUM, w.LPARAM]
@@ -155,6 +157,18 @@ def press(text):
         time.sleep(0.03)
 
 
+def picture(name):
+    """Saves the screen, to see after the test why a check failed."""
+    os.makedirs("typing-test", exist_ok=True)
+    path = os.path.abspath(os.path.join("typing-test", name.replace(" ", "-") + ".png"))
+    subprocess.run(["powershell", "-NoProfile", "-Command", f"""
+        Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+        $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size
+        $image = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+        [System.Drawing.Graphics]::FromImage($image).CopyFromScreen(0, 0, 0, 0, $size)
+        $image.Save('{path}')"""], check=False)
+
+
 def wait_for(what, get, seconds=90):
     end = time.time() + seconds
     while time.time() < end:
@@ -239,7 +253,8 @@ def main():
         for act, at in steps:
             act(*at)
             time.sleep(1)
-            print(f"    after {act.__name__}: {keyboard()}", flush=True)
+            under = describe(user32.WindowFromPoint(w.POINT(*at)))
+            print(f"    after {act.__name__}: {keyboard()} under={under}", flush=True)
         page, game_text = state["typed"], in_game()
         press(keys)
         time.sleep(1)
@@ -248,6 +263,7 @@ def main():
         print(f"    {'ok' if got == want else 'FAILED'}: {got}", flush=True)
         if got != want:
             failed.append(name)
+            picture(name)
 
     play = (click, game_at)
     try:

@@ -43,3 +43,8 @@ jobs:
         shell: bash
       - run: python scripts/typing-test/run.py apps/desktop/target/debug/edgestation.exe
         timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: typing-test
+          path: typing-test
