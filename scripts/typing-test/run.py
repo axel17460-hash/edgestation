@@ -53,6 +53,7 @@ user32.GetWindowThreadProcessId.argtypes = [HWND, c.POINTER(w.DWORD)]
 user32.SetWindowPos.argtypes = [HWND, HWND] + [c.c_int] * 4 + [c.c_uint]
 user32.IsWindowVisible.argtypes = [HWND]
 user32.WindowFromPoint.restype = HWND
+user32.GetWindowRgnBox.argtypes = [HWND, c.POINTER(w.RECT)]
 user32.WindowFromPoint.argtypes = [w.POINT]
 ENUM = c.WINFUNCTYPE(w.BOOL, HWND, w.LPARAM)
 user32.EnumWindows.argtypes = [ENUM, w.LPARAM]
@@ -155,6 +156,18 @@ def press(text):
         time.sleep(0.03)
         user32.keybd_event(code, user32.MapVirtualKeyW(code, 0), 2, 0)
         time.sleep(0.03)
+
+
+def shapes(edge):
+    """The windows in the Edge, with the box of the region that clips each one."""
+    found = []
+    for hwnd in windows(edge):
+        if text_of(user32.GetClassNameW, hwnd) == "WRY_WEBVIEW":
+            r, box = rect(hwnd), w.RECT()
+            kind = user32.GetWindowRgnBox(hwnd, c.byref(box))
+            found.append((r.left, r.top, r.right, r.bottom, bool(user32.IsWindowVisible(hwnd)),
+                          kind, box.left, box.top, box.right, box.bottom))
+    return found
 
 
 def picture(name):
@@ -264,6 +277,18 @@ def main():
         if got != want:
             failed.append(name)
             picture(name)
+            print("    shapes:", shapes(edge), flush=True)
+            import base64, glob
+            small = subprocess.run(["powershell", "-NoProfile", "-Command", """
+                Add-Type -AssemblyName System.Drawing
+                $f = (Get-ChildItem typing-test/*.png | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+                $i = [System.Drawing.Image]::FromFile($f)
+                $b = New-Object System.Drawing.Bitmap $i, ([int]($i.Width/1.5)), ([int]($i.Height/1.5))
+                $b.Save("$pwd/small.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)"""], check=False)
+            if len(failed) < 3:
+                data64 = base64.b64encode(open("small.jpg", "rb").read()).decode()
+                for i in range(0, len(data64), 4000):
+                    print(f"IMG{len(failed)} {data64[i:i + 4000]}", flush=True)
 
     play = (click, game_at)
     try:
