@@ -231,7 +231,7 @@ def start_edge():
                           {**page("three", place("todo", "todo", 0, 8)), "swaps": [swap]}],
                 # A question about a program of the test machine would cover the page.
                 "askOnEdge": False,
-                "ambientIntroduced": True, "communityIntroduced": True}
+                "ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
     app = subprocess.Popen([sys.argv[1]])

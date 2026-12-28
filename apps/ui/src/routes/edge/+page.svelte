@@ -9,6 +9,7 @@
 	import PageCarousel from '#lib/components/edge/PageCarousel.svelte';
 	import ProgramPages from '#lib/components/edge/ProgramPages.svelte';
 	import Teach from '#lib/components/edge/Teach.svelte';
+	import TeachTutorial from '#lib/components/edge/TeachTutorial.svelte';
 	import UpdatePrompt from '#lib/components/edge/UpdatePrompt.svelte';
 	import { setGlassCards } from '#lib/glass/cards.ts';
 	import { tellEverything, tellOpen } from '#lib/programs/now.ts';
@@ -32,7 +33,12 @@
 	} from '#lib/state/settings.svelte.ts';
 	import { widgetGlassStyle } from '#lib/theme/background.ts';
 	import { bringEdgeToFront, placeEdgeWindow, setEdgeVisible } from '#lib/tauri/edge-window.ts';
-	import { onEdgeNowRequest, onReloadRequest, onShowPageRequest } from '#lib/tauri/events.ts';
+	import {
+		onEdgeNowRequest,
+		onReloadRequest,
+		onShowPageRequest,
+		onTutorialRequest
+	} from '#lib/tauri/events.ts';
 	import { giveMouseBackAfterTouch } from '#lib/tauri/cursor.ts';
 	import { lendFocusToTextFields } from '#lib/tauri/focus.ts';
 	import { watchFullscreenApp } from '#lib/tauri/fullscreen.ts';
@@ -100,6 +106,15 @@
 	);
 
 	$effect(() => onShowPageRequest((id) => carousel.show(id)));
+
+	let tutorial: ReturnType<typeof TeachTutorial>;
+	let tutorialOpen = $state(false);
+	$effect(() =>
+		onTutorialRequest(() => {
+			tutorial.start();
+			(hidden ? toggleEdge() : bringToFront()).catch(console.error);
+		})
+	);
 
 	let openPage = $state(0);
 	// Settings shows the page that is open here, as it is now.
@@ -204,7 +219,7 @@
 	/>
 	{#if pages.current[openPage]}
 		{#key pages.current[openPage].id}
-			<Teach page={pages.current[openPage]} />
+			<Teach page={pages.current[openPage]} paused={tutorialOpen} />
 		{/key}
 	{/if}
 	{#if frozen}
@@ -218,6 +233,7 @@
 	{/if}
 	<AmbientIntro />
 	<CommunityIntro />
+	<TeachTutorial bind:this={tutorial} bind:open={tutorialOpen} page={pages.current[openPage]} />
 	<UpdatePrompt {fullscreen} />
 	<BanNotice />
 </main>

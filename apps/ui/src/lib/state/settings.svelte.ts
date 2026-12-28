@@ -90,6 +90,8 @@ export const pages = persisted<Page[]>('pages', DEFAULT_PAGES, upgradePages);
 
 /** Asks on the Edge what to show when something new starts. */
 export const askOnEdge = persisted<boolean>('askOnEdge', true);
+/** True after the Edge offered the tutorial of `Teach`, or Settings started it. */
+export const teachIntroduced = persisted<boolean>('teachIntroduced', false);
 /** What the Edge asked about already, by moment (see `momentKey`). */
 export interface Asked {
 	/** What it is about, for Settings. */

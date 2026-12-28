@@ -6,11 +6,6 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { fade } from 'svelte/transition';
-	import SwapGrip from '#lib/components/SwapGrip.svelte';
-	import WidgetGlyph from '#lib/components/WidgetGlyph.svelte';
-	import { Button } from '#lib/components/ui/button/index.ts';
-	import { cellStyle, gridStyle } from '#lib/layout/grid.ts';
 	import { capital, describe, momentKey, sameMoment, watchersOf } from '#lib/layout/swaps.ts';
 	import type { Moment, Page } from '#lib/layout/types.ts';
 	import { isQuiet, mayAsk } from '#lib/programs/ask.ts';
@@ -22,13 +17,19 @@
 	import { listOpenPrograms, stillRunning } from '#lib/tauri/open-programs.ts';
 	import { isBusy } from '#lib/widgets/idle.svelte.ts';
 	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
-	import { overlay } from '#lib/widgets/webview/motion.ts';
+	import TeachCard from './TeachCard.svelte';
+	import TeachSteps from './TeachSteps.svelte';
 
-	/** The page that shows now. */
-	let { page }: { page: Page } = $props();
+	let {
+		page,
+		paused = false
+	}: {
+		/** The page that shows now. */
+		page: Page;
+		/** Asks nothing, for example while the tutorial is open. */
+		paused?: boolean;
+	} = $props();
 
-	/** Large buttons, for a finger on the Edge. */
-	const BUTTON = 'h-16 shrink-0 rounded-2xl px-7 text-xl';
 	/** A program that the user only passes by is no reason to ask. */
 	const FRONT_MS = 20_000;
 	/** The card goes away without an answer, and the taps without a next one. */
@@ -45,7 +46,6 @@
 	}
 	let question = $state.raw<Question>();
 	let draft = $state.raw<SwapDraft>();
-	let second = $state(false);
 
 	/** The moments that the card was about since they started. */
 	const done = new Set<string>();
@@ -61,7 +61,7 @@
 		);
 	function ask(next: Question) {
 		const key = momentKey(next.when);
-		if (question || draft || done.has(key) || isKnown(next.when)) return;
+		if (paused || question || draft || done.has(key) || isKnown(next.when)) return;
 		const before = asked.current[key];
 		if (!askOnEdge.current || !mayAsk(before)) return;
 		done.add(key);
@@ -90,12 +90,13 @@
 			}
 		});
 		// After an answer about one of them, the next one can ask.
-		if (!question && !draft) untrack(() => here.forEach((widget) => ask({ when: { widget } })));
+		if (!question && !draft && !paused)
+			untrack(() => here.forEach((widget) => ask({ when: { widget } })));
 	});
 
 	$effect(() => {
 		const process = frontProgram.current;
-		if (!process || isQuiet(process.file) || linkOf(pages.current, process.file)) return;
+		if (paused || !process || isQuiet(process.file) || linkOf(pages.current, process.file)) return;
 		if (!untrack(() => askOnEdge.current)) return;
 		const timer = setTimeout(() => {
 			listOpenPrograms()
@@ -147,7 +148,6 @@
 			},
 			{ when }
 		);
-		second = false;
 		question = undefined;
 		wait();
 	}
@@ -168,117 +168,13 @@
 	);
 </script>
 
-{#if question}
-	<!-- Web views draw above the page, so they leave a hole for the card (see `overlay`). -->
-	<div
-		{@attach overlay}
-		role="alertdialog"
-		aria-labelledby="teach-title"
-		class="fixed bottom-8 left-1/2 z-40 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-8 rounded-3xl border bg-card/95 p-4 pl-8 shadow-lg backdrop-blur-md"
-		transition:fade={{ duration: 150 }}
-	>
-		<p id="teach-title" class="min-w-0 truncate text-2xl">
-			<strong class="font-semibold">{capital(what ?? '')}.</strong> Show something for it?
-		</p>
-		<div class="flex shrink-0 gap-3">
-			<Button variant="ghost" class={BUTTON} onclick={never}>Don't ask again</Button>
-			<Button variant="outline" class={BUTTON} onclick={() => (question = undefined)}>
-				Not now
-			</Button>
-			<Button class={BUTTON} onclick={teach}>Choose</Button>
-		</div>
-	</div>
+{#if question && !paused}
+	<TeachCard
+		what={what ?? ''}
+		onnever={never}
+		onlater={() => (question = undefined)}
+		onchoose={teach}
+	/>
 {:else if draft}
-	{@const steps = draft}
-	<!-- A copy of the page in place of it, so that no widget takes a tap. -->
-	<div
-		{@attach overlay}
-		role="alertdialog"
-		aria-labelledby="teach-title"
-		class="fixed inset-0 z-40 flex flex-col bg-background"
-		transition:fade={{ duration: 150 }}
-		onpointerdowncapture={wait}
-	>
-		<div class="grid min-h-0 flex-1 gap-3 p-3" style={gridStyle(page)}>
-			{#each second ? steps.shown : steps.asIs as { id, widget, rect, comes, chosen, small } (id)}
-				<div
-					class={[
-						'relative grid place-items-center overflow-hidden rounded-xl border-2',
-						comes
-							? 'border-amber-400 bg-[color-mix(in_oklab,var(--color-amber-400)_22%,var(--background))]'
-							: chosen
-								? 'border-dashed border-primary bg-background'
-								: 'border-border bg-card'
-					]}
-					style={cellStyle(rect)}
-				>
-					<span class={['grid max-w-full justify-items-center gap-3 px-4', chosen && 'opacity-50']}>
-						<WidgetGlyph
-							{widget}
-							class={['size-14', comes ? 'bg-amber-400' : 'bg-primary'].join(' ')}
-						/>
-						<span class="max-w-full truncate text-2xl font-medium">{widgetName(widget)}</span>
-					</span>
-					{#if chosen || small}
-						<span class="absolute bottom-3 rounded-full bg-background px-4 py-1 text-lg">
-							{small ? 'a bit small' : 'leaves'}
-						</span>
-					{/if}
-					{#if !comes && !second}
-						<button
-							type="button"
-							class="absolute inset-0 outline-none focus-visible:ring-4 focus-visible:ring-ring"
-							aria-label={widgetName(widget)}
-							aria-pressed={chosen}
-							onclick={() => steps.toggle(id)}
-						></button>
-					{/if}
-					{#if comes && second && steps.next(id)}
-						<SwapGrip draft={steps} {id} grid={page} large />
-					{/if}
-				</div>
-			{/each}
-		</div>
-		<div class="flex items-center gap-4 border-t bg-card p-4 pl-8">
-			<p id="teach-title" class="shrink-0 text-2xl">
-				{#if second}
-					Tap what comes in.
-				{:else}
-					Tap the widgets that should leave while <strong class="font-semibold">{what}</strong>.
-				{/if}
-			</p>
-			{#if second}
-				<div
-					class="flex min-w-0 flex-1 touch-pan-x [scrollbar-width:none] gap-3 overflow-x-auto py-1"
-				>
-					{#each steps.choices as { key, widget, on } (key)}
-						<button
-							type="button"
-							aria-pressed={on}
-							class={[
-								'flex h-16 shrink-0 items-center gap-3 rounded-2xl border-2 px-5 text-xl transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring',
-								on ? 'border-amber-400 bg-amber-400/20' : 'border-input'
-							]}
-							onclick={() => steps.pick(key)}
-						>
-							<WidgetGlyph {widget} class="size-7 {on ? 'bg-amber-400' : 'bg-primary'}" />
-							{widgetName(widget)}
-						</button>
-					{/each}
-				</div>
-				{#if steps.full}<p class="shrink-0 text-xl text-amber-400">No room for more</p>{/if}
-			{:else}
-				<span class="flex-1"></span>
-			{/if}
-			{#if second}
-				<Button variant="outline" class={BUTTON} onclick={() => (second = false)}>Back</Button>
-				<Button class={BUTTON} disabled={!steps.swap} onclick={save}>Keep it</Button>
-			{:else}
-				<Button variant="outline" class={BUTTON} onclick={() => (draft = undefined)}>Cancel</Button>
-				<Button class={BUTTON} disabled={!steps.takes.length} onclick={() => (second = true)}>
-					Next
-				</Button>
-			{/if}
-		</div>
-	</div>
+	<TeachSteps {page} {draft} ontouch={wait} oncancel={() => (draft = undefined)} onkeep={save} />
 {/if}

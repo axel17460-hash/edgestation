@@ -10,6 +10,7 @@ const SHOW_PAGE = 'pages:show';
 const SETTINGS = 'settings';
 const NOW = 'pages:now';
 const ASK_NOW = 'pages:ask-now';
+const TUTORIAL = 'teach:tutorial';
 
 /**
  * Returns the function that stops the listener of `listening`. Tauri starts a listener
@@ -50,6 +51,13 @@ export const showPageOnAmbient = (id: string) => emitTo(AMBIENT, SHOW_PAGE, id);
  */
 export const onShowPageRequest = (fn: (id: string) => void) =>
 	cleanupOf(getCurrentWebviewWindow().listen<string>(SHOW_PAGE, (event) => fn(event.payload)));
+
+/** Asks the Edge window to start the tutorial of `Teach`. */
+export const startTutorialOnEdge = () => emitTo(EDGE, TUTORIAL);
+
+/** Receives `startTutorialOnEdge` in the Edge window. Returns the function that stops the listener. */
+export const onTutorialRequest = (fn: () => void) =>
+	cleanupOf(getCurrentWebviewWindow().listen(TUTORIAL, fn));
 
 /** Tells the settings window what the Edge shows. It has no window while closed. */
 export const sendEdgeNow = (now: EdgeNow) => emitTo(SETTINGS, NOW, now);
