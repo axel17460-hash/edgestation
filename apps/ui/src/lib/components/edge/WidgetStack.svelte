@@ -14,14 +14,11 @@
 	let {
 		item,
 		paused,
-		started,
-		hidden = false
+		started
 	}: {
 		item: Placement;
 		paused: boolean;
 		started: boolean;
-		/** Hides all of it, but keeps its widgets mounted. */
-		hidden?: boolean;
 	} = $props();
 
 	/** The same feel as a page turn (see PageCarousel). */
@@ -242,8 +239,9 @@
 	bind:this={root}
 	bind:clientHeight={height}
 	{@attach listen}
-	class={['relative overflow-hidden rounded-xl', hidden && 'invisible']}
+	class="relative overflow-hidden rounded-xl"
 	style={cellStyle(item)}
+	data-placement={item.id}
 >
 	{#each mounted as widget (widget.id)}
 		{@const here = widget.id === current.id}
@@ -252,7 +250,7 @@
 			{widget}
 			{started}
 			paused={paused || !(here || beside || widget.id === item.id)}
-			hidden={hidden || (!here && !beside)}
+			hidden={!here && !beside}
 			handle={hasHandle(widget.widget)}
 			y={here ? offset : beside ? offset + other!.side * (height + GAP) : height + GAP}
 			slide={dragging || !sliding ? 'none' : SNAP}

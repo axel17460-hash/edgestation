@@ -33,6 +33,7 @@
 			'border bg-card/[var(--widget-opacity,100%)] [backdrop-filter:var(--widget-backdrop,none)]'
 	]}
 	style={cellStyle(item)}
+	data-placement={item.id}
 >
 	{#if started}
 		<WidgetHost {item} {pause} />

@@ -1,40 +1,41 @@
 <!--
-	The pages of the Edge, in one screen. The picture is the page while nothing special goes on, and
-	the user arranges it there. A click on widgets makes them leave while something goes on, and
-	the form below asks when, and what comes in. The list has all that the user set or taught.
+	The pages of the Edge, in one screen. The user arranges a page here as on the Edge itself, and
+	picks what brings it.
 -->
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Settings from '@lucide/svelte/icons/settings';
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import { untrack } from 'svelte';
+	import Arranger from '#lib/components/arrange/Arranger.svelte';
+	import WidgetTray from '#lib/components/arrange/WidgetTray.svelte';
 	import PageHeader from '#lib/components/settings/PageHeader.svelte';
 	import PageTurningSettings from '#lib/components/settings/PageTurningSettings.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Switch } from '#lib/components/ui/switch/index.ts';
 	import * as Tabs from '#lib/components/ui/tabs/index.ts';
+	import { finer } from '#lib/layout/arrange.ts';
+	import { newWidget } from '#lib/layout/new-placement.ts';
 	import { placementsOf } from '#lib/layout/pages.ts';
-	import { describe, removeSwap } from '#lib/layout/swaps.ts';
-	import type { Swap } from '#lib/layout/types.ts';
-	import { edgeNow } from '#lib/state/edge-now.svelte.ts';
+	import { addBeside, removeBeside, type Side } from '#lib/layout/stacks.ts';
+	import type { Page, Placement } from '#lib/layout/types.ts';
+	import { mayAsk } from '#lib/programs/ask.ts';
 	import { getPageSet } from '#lib/state/page-sets.svelte.ts';
-	import { pageDirection, pageTransition } from '#lib/state/settings.svelte.ts';
-	import { SwapDraft } from '#lib/state/swap-draft.svelte.ts';
+	import { asked, askOnEdge, pageDirection, pageTransition } from '#lib/state/settings.svelte.ts';
 	import { installed, widgetName } from '#lib/widgets/installed.svelte.ts';
 	import { hasSettings } from '#lib/widgets/settings.ts';
-	import AddWidget from './AddWidget.svelte';
-	import GridEditor from './GridEditor.svelte';
 	import PageForm from './PageForm.svelte';
-	import PagePrograms from './PagePrograms.svelte';
+	import PageLinks from './PageLinks.svelte';
 	import PageTabs from './PageTabs.svelte';
-	import SwapForm from './SwapForm.svelte';
-	import SwapList from './SwapList.svelte';
-	import SwapPicture from './SwapPicture.svelte';
+	import StackTabs from './StackTabs.svelte';
+	import WidgetPicker from './WidgetPicker.svelte';
 	import WidgetSettings, { commitSettings } from './WidgetSettings.svelte';
 
 	let {
 		id,
 		widget
 	}: {
-		/** Opens this page. Without it, the page on the Edge opens. */
+		/** Opens this page. Without it, the page that was open last. */
 		id?: string;
 		/** Opens the settings of this placement. */
 		widget?: string;
@@ -46,62 +47,42 @@
 	$effect.pre(() => {
 		if (id) set.shown.id = id;
 	});
-	const page = $derived(
-		pages.find((p) => p.id === set.shown.id) ??
-			pages.find((p) => p.id === edgeNow.current?.open) ??
-			pages[0]
-	);
+	const page = $derived(pages.find((p) => p.id === set.shown.id) ?? pages[0]);
+	/** The page with small cells, as the Edge arranges it. It is saved with the first change. */
+	const fine = $derived(finer(page));
 	const manifests = $derived(new Map(installed.current.map((w) => [w.id, w])));
 
-	/* The swap that the user makes. */
+	/* The widgets. */
 
-	let draft = $state.raw<SwapDraft>();
-	const newDraft = (from?: Swap) =>
-		new SwapDraft(
-			{
-				pages: () => pages,
-				page: () => page,
-				manifests: () => manifests,
-				name: widgetName
-			},
-			from
-		);
-	/** The picture shows the page of the draft, not the one that the user arranges. */
-	const preview = $derived(!!draft?.when);
-	function toggle(item: string) {
-		draft ??= newDraft();
-		draft.toggle(item);
-		if (!draft.takes.length && !draft.when) draft = undefined;
+	let arranger: ReturnType<typeof Arranger>;
+	let steps = $state.raw<Page[]>([]);
+	function edit(change: (page: Page) => Page) {
+		steps = [...steps, page];
+		set.editPage(page.id, (p) => change(finer(p)));
 	}
+	function undo() {
+		const before = steps.at(-1);
+		if (!before) return;
+		steps = steps.slice(0, -1);
+		const { cols, rows, items } = before;
+		set.editPage(before.id, (p) => ({ ...p, cols, rows, items }));
+	}
+	const make = (widget: string) => newWidget(pages, fine, widget, manifests);
+	let full = $state(false);
 
-	/** The swaps before the last change of them, for Undo. */
-	let undo = $state.raw<{ page: string; swaps: Swap[] | undefined }>();
-	const remember = () => (undo = { page: page.id, swaps: page.swaps });
-	function save() {
-		if (!draft) return;
-		remember();
-		set.pages.current = draft.saved();
-		draft = undefined;
-	}
-	function remove(swap: string) {
-		remember();
-		if (draft?.id === swap) draft = undefined;
-		set.editPage(page.id, (p) => removeSwap(p, swap));
-	}
-	function goBack() {
-		if (!undo) return;
-		const { swaps } = undo;
-		set.editPage(undo.page, (p) => ({ ...p, swaps }));
-		undo = undefined;
-	}
+	/** Where the widget picker adds a widget to swipe to: above or below placement `id`. */
+	let adding = $state<{ id: string; side: Side }>({ id: '', side: 'below' });
+	let picking = $state(false);
 
 	/* The settings of a widget. */
 
 	// svelte-ignore state_referenced_locally
 	let editingId = $state(widget);
+	const configurable = (item?: Placement) =>
+		hasSettings(manifests.get(item?.widget ?? ''), item?.settings);
 	const editing = $derived.by(() => {
 		const item = placementsOf(page).find((item) => item.id === editingId);
-		return hasSettings(manifests.get(item?.widget ?? ''), item?.settings) ? item : undefined;
+		return configurable(item) ? item : undefined;
 	});
 	const closeSettings = () => {
 		commitSettings();
@@ -121,24 +102,27 @@
 		const left = set.pages.current;
 		set.shown.id = left[Math.min(i, left.length - 1)]?.id;
 	}
-	// Another page starts afresh. An edit of the same page does not.
 	const pageId = $derived(page.id);
 	$effect(() => {
 		void pageId;
 		untrack(() => {
-			draft = undefined;
-			undo = undefined;
+			steps = [];
+			full = false;
 		});
 	});
 	// Settings turns the Edge to the page, so that both show the same one.
 	$effect(() => {
 		if (id) set.show(id);
 	});
+
+	/** What the Edge does not ask about any more. */
+	const quiet = $derived(Object.values(asked.current).filter((entry) => !mayAsk(entry)));
+	const names = new Intl.ListFormat('en', { type: 'conjunction' });
 </script>
 
 <PageHeader
 	title="Edge pages"
-	description="Arrange each page, and choose what changes on it when something starts."
+	description="Arrange each page, and pick the program that brings it. You can do the same on the Edge: hold a finger on a widget."
 />
 
 <Tabs.Root bind:value={() => page.id, open}>
@@ -146,70 +130,114 @@
 </Tabs.Root>
 
 <div class="mt-5 flex min-h-9 flex-wrap items-center gap-3">
-	{#if preview && draft?.when}
-		<p class="flex-1 text-base font-semibold">
-			{draft.swap ? 'Your page while' : 'Pick what comes in while'}
-			{describe(draft.when, manifests)}
-		</p>
-	{:else}
-		<PageForm {page} />
-		<AddWidget {page} />
-	{/if}
-	{#if undo}
-		<Button variant="outline" onclick={goBack}><Undo />Undo</Button>
-	{/if}
+	<PageForm {page} grid={false} />
+	<Button variant="outline" disabled={!steps.length} onclick={undo}><Undo />Undo</Button>
 </div>
-{#if preview && draft}
-	<!-- The same space as around the editor, so that the picture does not jump. -->
-	<div class="py-7"><SwapPicture {page} {draft} /></div>
-	<p class="text-xs text-muted-foreground">
-		Yellow is what comes in. Drag the line between two of them to share the space. Click another
-		widget to make it leave too.
-	</p>
-{:else}
-	<GridEditor
-		{page}
-		selected={draft?.takes}
-		onselect={toggle}
-		onsettings={(next) => (editingId = next)}
-		ondragstart={closeSettings}
-	/>
-	<p class="text-xs text-muted-foreground">
-		{#if draft}
-			Click more widgets if they should leave together.
-		{:else}
-			<strong class="font-semibold text-foreground">
-				Click the widgets that should make way for others when something starts.
-			</strong>
-			Drag a widget to move it, pull a corner to resize it. A + adds a widget to swipe to, in the same
-			place. A red widget does not fit yet: move or resize it onto free cells.
-		{/if}
-	</p>
-{/if}
 
-{#if draft}
-	<SwapForm
-		{page}
-		{draft}
-		onsave={save}
-		onsettings={(next) => (editingId = next)}
-		oncancel={() => (draft = undefined)}
-	/>
-{/if}
+<!-- The widgets above and below the page stick out of it. -->
+<div class="py-7">
+	<div
+		class="mx-auto rounded-lg border bg-background"
+		style="aspect-ratio:{set.screen.aspect};width:min(100%, 60vh * {set.screen.aspect})"
+	>
+		<Arranger
+			bind:this={arranger}
+			grid={fine}
+			items={fine.items}
+			onchange={(items) => {
+				full = false;
+				closeSettings();
+				edit((p) => ({ ...p, items }));
+			}}
+			onfull={() => (full = true)}
+		>
+			{#snippet extra(item)}
+				{#if configurable(item)}
+					<button
+						type="button"
+						data-keep
+						class="absolute top-0 left-0 z-20 grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground hover:text-foreground"
+						aria-label="{widgetName(item.widget)} settings"
+						title="Settings"
+						onclick={() => (editingId = item.id)}
+					>
+						<Settings class="size-4" />
+					</button>
+				{/if}
+				<StackTabs
+					{item}
+					rows={fine.rows}
+					onadd={(side) => {
+						adding = { id: item.id, side };
+						picking = true;
+					}}
+					onremove={(id) => edit((p) => removeBeside(p, item.id, id))}
+					onselect={(id) => (editingId = id)}
+				/>
+			{/snippet}
+		</Arranger>
+	</div>
+</div>
+<p class="mb-3 text-xs text-muted-foreground" role="status">
+	{#if full}
+		<span class="text-destructive">No room for it. Take a widget away first.</span>
+	{:else}
+		Drag a widget to move it, and pull a white line to resize. A + adds a widget to swipe to in the
+		same place. Click or drag one from below to add it.
+	{/if}
+</p>
+<WidgetTray
+	items={fine.items}
+	onadd={(widget) => arranger.insert(make(widget))}
+	onbring={(widget, event) => arranger.bring(make(widget), event)}
+/>
 
-<SwapList {page} onchange={(swap) => (draft = newDraft(swap))} onremove={remove} />
+<PageLinks {page} />
+
+<label class="mt-8 flex items-center justify-between gap-4 rounded-xl border bg-card p-3.5 text-sm">
+	<span class="grid gap-1">
+		<span class="font-medium">Offer a page on the Edge when something new starts</span>
+		<span class="text-muted-foreground">
+			A program that you use for the first time, or a video that you pop out.
+		</span>
+	</span>
+	<Switch bind:checked={() => askOnEdge.current, (next) => (askOnEdge.current = next)} />
+</label>
+{#if quiet.length && askOnEdge.current}
+	<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+		<p>It does not ask about {names.format(quiet.map(({ name }) => name))} any more.</p>
+		<Button
+			variant="link"
+			class="h-auto p-0"
+			onclick={() =>
+				(asked.current = Object.fromEntries(
+					Object.entries(asked.current).filter(([, entry]) => mayAsk(entry))
+				))}>Ask again</Button
+		>
+	</div>
+{/if}
 
 <details class="group mt-8">
 	<summary
 		class="flex cursor-pointer list-none items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 	>
-		<ChevronRight class="size-4 transition-transform group-open:rotate-90" />Open with a program,
-		turning pages
+		<ChevronRight class="size-4 transition-transform group-open:rotate-90" />Turning pages
 	</summary>
-	<div class="mt-5 grid gap-8">
-		<PagePrograms {page} />
+	<div class="mt-5">
 		<PageTurningSettings screen="the Edge" direction={pageDirection} transition={pageTransition} />
 	</div>
 </details>
 
 <WidgetSettings {page} item={editing} onclose={closeSettings} />
+<WidgetPicker
+	bind:open={picking}
+	title={adding.side === 'above' ? 'Add a widget above' : 'Add a widget below'}
+	description={adding.side === 'above'
+		? 'It takes the same place when you swipe down on it.'
+		: 'It takes the same place when you swipe up on it.'}
+	verb="Add"
+	onpick={(widget) => {
+		edit((p) => addBeside(p, adding.id, adding.side, widget.id));
+		picking = false;
+	}}
+/>

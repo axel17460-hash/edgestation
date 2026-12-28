@@ -1,5 +1,4 @@
 import { clampRect, findSpot, isFree } from './grid';
-import { ownPuts, rearrange } from './swaps';
 import type { GridSize, Page, Placement, Rect } from './types';
 import { newId, removeIn } from '#lib/lists.ts';
 
@@ -9,24 +8,24 @@ export const createPage = (name: string, { cols, rows }: GridSize): Page => ({
 	name,
 	cols,
 	rows,
-	items: []
+	items: [],
+	moments: []
 });
 
 /**
  * The placements of `page`: its closed widget first, if it has one, then its grid widgets. The
- * widgets above and below a widget come after it. Last come those that show only at some moments.
+ * widgets above and below a widget come after it.
  */
 export const placementsOf = (page: Page): Placement[] => [
 	...(page.closed ? [page.closed] : []),
-	...page.items.flatMap((item) => [item, ...(item.above ?? []), ...(item.below ?? [])]),
-	...ownPuts(page)
+	...page.items.flatMap((item) => [item, ...(item.above ?? []), ...(item.below ?? [])])
 ];
 
 /** True if `page` shows widget `widget`, on its grid or as its closed widget. */
 export const showsWidget = (page: Page, widget: string) =>
 	placementsOf(page).some((item) => item.widget === widget);
 
-/** Changes each placment of `page` with `fn`, also the closed widget and the ones in a stack or a swap. */
+/** Changes each placment of `page` with `fn`, also the closed widget and the ones in a stack. */
 const mapPlacements = (page: Page, fn: (item: Placement) => Placement): Page => ({
 	...page,
 	items: page.items.map((item) => {
@@ -37,9 +36,6 @@ const mapPlacements = (page: Page, fn: (item: Placement) => Placement): Page => 
 			...(next.below && { below: next.below.map(fn) })
 		};
 	}),
-	...(page.swaps && {
-		swaps: page.swaps.map((swap) => ({ ...swap, puts: swap.puts.map(fn) }))
-	}),
 	...(page.closed && { closed: fn(page.closed) })
 });
 
@@ -48,13 +44,12 @@ const updatePlacement = (page: Page, id: string, fn: (item: Placement) => Placem
 	mapPlacements(page, (item) => (item.id === id ? fn(item) : item));
 
 /** Changes the grid size and moves the widgets back inside the grid. */
-export const resizePage = (page: Page, cols: number, rows: number): Page =>
-	rearrange(page, {
-		...page,
-		cols,
-		rows,
-		items: page.items.map((item) => ({ ...item, ...clampRect({ cols, rows }, item) }))
-	});
+export const resizePage = (page: Page, cols: number, rows: number): Page => ({
+	...page,
+	cols,
+	rows,
+	items: page.items.map((item) => ({ ...item, ...clampRect({ cols, rows }, item) }))
+});
 
 /**
  * A new placement of `widget` at the spot that suits its size best (see `findSpot`). The spot can
@@ -84,14 +79,13 @@ export function placeWaiting(page: Page, waiting: Placement[]) {
 }
 
 /** Moves placements by id to new spots, for example after a swap. Keeps them inside the grid. */
-export const movePlacements = (page: Page, rects: Record<string, Rect>): Page =>
-	rearrange(page, {
-		...page,
-		items: page.items.map((item): Placement => {
-			const rect = rects[item.id];
-			return rect ? { ...item, ...clampRect(page, rect) } : item;
-		})
-	});
+export const movePlacements = (page: Page, rects: Record<string, Rect>): Page => ({
+	...page,
+	items: page.items.map((item): Placement => {
+		const rect = rects[item.id];
+		return rect ? { ...item, ...clampRect(page, rect) } : item;
+	})
+});
 
 export const setPlacementSetting = (page: Page, id: string, key: string, value: string) =>
 	updatePlacement(page, id, (item) => ({ ...item, settings: { ...item.settings, [key]: value } }));
@@ -131,10 +125,7 @@ export const leaveProfile = (pages: Page[], profile: string): Page[] =>
 
 export const removePlacement = (page: Page, id: string): Page => ({
 	...page,
-	items: removeIn(page.items, id),
-	...(page.swaps && {
-		swaps: page.swaps.map((swap) => ({ ...swap, takes: swap.takes.filter((t) => t !== id) }))
-	})
+	items: removeIn(page.items, id)
 });
 
 /** Removes case and accents, so that "ete" finds "Été". */

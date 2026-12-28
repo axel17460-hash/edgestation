@@ -4,11 +4,11 @@ export const TOUCH_MS = 3000;
 export const START_MS = 5000;
 
 /**
- * Keeps the widgets of a page from jumping around. It gets the ids of the swaps whose moment goes on
- * (`update`), and tells which ones to show (`show`):
- * - a swap comes in at once, and leaves only after `patience` ms without its moment,
- * - with the first one that leaves, the others that wait leave too, so the page changes once,
- * - nothing changes while the user touches the screen (`touched`) or while the layout is locked.
+ * Keeps the Edge from jumping around. It gets the keys of what goes on (`update`, see
+ * `moments.ts`), and tells which ones count (`show`):
+ * - something new counts at once, and something that ends counts for `patience` ms more,
+ * - with the first one that ends, the others that wait end too, so the Edge changes once,
+ * - nothing changes while the user touches the screen (`touched`).
  */
 export class Steady {
 	#wanted: ReadonlySet<string> = new Set();
@@ -17,7 +17,6 @@ export class Steady {
 	#gone = new Map<string, number>();
 	#touched = -Infinity;
 	#started: number;
-	#locked = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 	#show: (ids: ReadonlySet<string>) => void;
 	#patience: (id: string) => number;
@@ -42,19 +41,6 @@ export class Steady {
 		this.#touched = Date.now();
 	}
 
-	/** Shows what goes on at once, for a user who just changed the swaps. */
-	follow() {
-		if (!this.#locked) this.#set(this.#wanted);
-	}
-
-	/** Keeps the swaps `ids` until it is called without them. */
-	lock(ids: readonly string[] | undefined) {
-		this.#locked = !!ids;
-		if (ids) this.#set(new Set(ids));
-		// The page follows again at once, because the user asked for it.
-		else this.#set(this.#wanted);
-	}
-
 	stop() {
 		clearTimeout(this.#timer);
 	}
@@ -69,7 +55,6 @@ export class Steady {
 
 	#check() {
 		clearTimeout(this.#timer);
-		if (this.#locked) return;
 		const now = Date.now();
 		const comes = [...this.#wanted].some((id) => !this.#shown.has(id));
 		if (!comes && !this.#gone.size) return;

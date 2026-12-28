@@ -8,7 +8,7 @@ export const widgetSize = (widget: { size?: { w: number; h: number } }) =>
 	widget.size ?? DEFAULT_WIDGET_SIZE;
 
 /** The grid of a new Edge page. */
-export const NEW_EDGE_GRID: GridSize = { cols: 8, rows: 2 };
+export const NEW_EDGE_GRID: GridSize = { cols: 16, rows: 4 };
 /** The grid of a new Ambient page. Open Ambient is wide and low (see `AMBIENT`). */
 export const NEW_AMBIENT_GRID: GridSize = { cols: 3, rows: 1 };
 

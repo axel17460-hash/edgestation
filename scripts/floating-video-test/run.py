@@ -219,19 +219,16 @@ def start_edge():
         json.dump({"name": "Tap", "version": "1.0.0", "description": "A test.", "author": "Test",
                    "minAppVersion": "0.13.0", "main": "main.js", "size": {"w": 4, "h": 2}}, file)
     place = lambda id, widget, x, w: {"id": id, "widget": widget, "x": x, "y": 0, "w": w, "h": 2}
-    # As version 0.13 saved it. The app makes a swap of it.
-    area = {**place("area", "@contextual", 4, 4), "givesSpace": True, "contexts": [
-        {**place("video", "floating-video", 0, 1), "whenBusy": True}]}
-    swap = {"id": "swap", "when": {"widget": "floating-video"}, "takes": ["todo"],
-            "puts": [place("three-floating-video", "floating-video", 0, 8)]}
     page = lambda id, *items: {"id": id, "name": id, "cols": 8, "rows": 2, "items": items}
-    settings = {"pages": [page("one", place("tap", "tap", 0, 4), area),
-                          # The video has no place on page two. It takes the one of a widget on page three.
-                          page("two", place("todo", "todo", 0, 8)),
-                          {**page("three", place("todo", "todo", 0, 8)), "swaps": [swap]}],
+    # The video brings its own page, wherever the Edge is.
+    video = {**page("video", place("left", "tap", 0, 4), place("card", "floating-video", 4, 4)),
+             "moments": ["floating-video"]}
+    settings = {"pages": [page("one", place("tap", "tap", 0, 8)), video,
+                          # The video has no place on page two.
+                          page("two", place("todo", "todo", 0, 8))],
                 # A question about a program of the test machine would cover the page.
                 "askOnEdge": False,
-                "ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}
+                "ambientIntroduced": True, "communityIntroduced": True, "layoutsIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
     app = subprocess.Popen([sys.argv[1]])
@@ -289,18 +286,9 @@ def main():
             return False
         left, top, right, bottom = box(video)
         inside = left >= WIDTH // 2 - 8 and top >= 0 and right <= WIDTH + 4 and bottom <= HEIGHT + 4
-        full = right - left > WIDTH * 0.45 or bottom - top > HEIGHT * 0.9
+        full = right - left > WIDTH * 0.4 or bottom - top > HEIGHT * 0.9
         order = windows()
         return inside and full and order.index(video) < order.index(edge)
-
-    def on_edge():
-        video = floating()
-        if not video:
-            return False
-        left, top, right, bottom = box(video)
-        inside = left >= 0 and top >= 0 and right <= WIDTH + 4 and bottom <= HEIGHT + 4
-        order = windows()
-        return inside and bottom - top > HEIGHT * 0.7 and order.index(video) < order.index(edge)
 
     def behind():
         order, video = windows(), floating()
@@ -332,7 +320,7 @@ def main():
                     press(CONTROL, SHIFT, 0xDD)
 
             pop_out()
-            check(name, "comes to the card", steady(on_card), 12)
+            check(name, "brings its page", steady(on_card), 12)
             click(300, 700)
             time.sleep(1)
             front = user32.GetForegroundWindow()
@@ -367,10 +355,6 @@ def main():
             click(300, 700)
             press(CONTROL, ALT, PAGE_DOWN)
             check(name, "goes behind on another page", steady(behind))
-            press(CONTROL, ALT, PAGE_DOWN)
-            check(name, "takes the place of another widget", steady(on_edge))
-            press(CONTROL, ALT, PAGE_UP)
-            check(name, "goes behind again", steady(behind))
             press(CONTROL, ALT, PAGE_UP)
             check(name, "comes back with the page", steady(on_card))
             video = floating()

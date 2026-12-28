@@ -14,19 +14,21 @@ export type WidgetPermission =
 export interface WidgetAdapt {
 	/** The smallest size that is still useful. The default is half of `size`. */
 	least?: { w: number; h: number };
-	/** The size that the widget likes. Widgets share space by it. The default is `size`. */
+	/** The size that the widget likes when the user adds it. The default is `size`. */
 	best?: { w: number; h: number };
 	/** For a widget that is one picture: its width divided by its height, such as 1.778. */
 	ratio?: number;
 	/**
 	 * Set it to `true` when the Edge can offer the widget while it has something to show
-	 * (`api.idle(false)`). It runs out of view on each page, to tell that.
+	 * (`api.idle(false)`). It runs out of view, to tell that.
 	 */
 	arrives?: boolean;
 	/** The ids of the widgets of the same program. A new placement gets their settings. */
 	replaces?: string[];
 	/** Set it to `media` when the widget has something to show only while music or a video plays. */
 	live?: 'media';
+	/** A short name for what goes on then, such as `Call`. The default is the name of the widget. */
+	name?: string;
 	/**
 	 * What goes on while the widget has something to show, as the end of a sentence that starts with
 	 * While, such as `you are on a Discord call`. The default is made of the name of the widget.
@@ -70,8 +72,8 @@ export interface WidgetManifest {
 	 */
 	ambient?: boolean;
 	/**
-	 * Set it to `true` when the widget calls `api.idle`. Only these widgets can be set to show only
-	 * while they have something to show.
+	 * Set it to `true` when the widget calls `api.idle`. Only these widgets can bring a page of
+	 * the Edge while they have something to show.
 	 */
 	idle?: boolean;
 	/** How the widget takes part when a page changes by what goes on. */

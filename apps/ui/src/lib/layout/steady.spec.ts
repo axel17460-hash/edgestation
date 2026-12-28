@@ -61,14 +61,6 @@ it('waits for the end of a touch', () => {
 	vi.advanceTimersByTime(1);
 	expect(shown).toBe('apps,video,voice');
 });
-it('keeps the layout while it is locked, then follows at once', () => {
-	steady.lock(['apps', 'voice']);
-	want('apps', 'video');
-	vi.advanceTimersByTime(60_000);
-	expect(shown).toBe('apps,voice');
-	steady.lock(undefined);
-	expect(shown).toBe('apps,video');
-});
 it('does not wait just after the start', () => {
 	const late = new Steady(
 		(ids) => (shown = [...ids].join()),

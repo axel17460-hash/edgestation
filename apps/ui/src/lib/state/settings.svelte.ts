@@ -88,11 +88,11 @@ const GLASS_INTERVAL: GlassInterval = { active: 33, idle: 80 };
 export const edgeGlassInterval = persisted<GlassInterval>('edgeGlassInterval', GLASS_INTERVAL);
 export const pages = persisted<Page[]>('pages', DEFAULT_PAGES, upgradePages);
 
-/** Asks on the Edge what to show when something new starts. */
+/** Offers on the Edge to make a page for something new that starts. */
 export const askOnEdge = persisted<boolean>('askOnEdge', true);
-/** True after the Edge offered the tutorial of `Teach`, or Settings started it. */
-export const teachIntroduced = persisted<boolean>('teachIntroduced', false);
-/** What the Edge asked about already, by moment (see `momentKey`). */
+/** True after the Edge told how pages follow what goes on. */
+export const layoutsIntroduced = persisted<boolean>('layoutsIntroduced', false);
+/** What the Edge asked about already, by moment (see `moments.ts`). */
 export interface Asked {
 	/** What it is about, for Settings. */
 	name: string;
@@ -101,8 +101,8 @@ export interface Asked {
 	never?: true;
 }
 export const asked = persisted<Record<string, Asked>>('asked', {});
-/** The swaps that show on each page whose layout is locked, by page id (see `Steady`). */
-export const lockedLayouts = persisted<Record<string, string[]>>('lockedLayouts', {});
+/** The page that the Edge stays on, by id, whatever goes on. `null` while it follows. */
+export const stayOn = persisted<string | null>('stayOn', null);
 export const pageDirection = persisted<PageDirection>('pageDirection', 'horizontal');
 export const pageTransition = persisted<PageTransition>('pageTransition', 'slide');
 export const display = persisted<DisplaySettings>('display', { monitor: null });

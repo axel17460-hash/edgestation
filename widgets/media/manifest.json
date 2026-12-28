@@ -12,6 +12,7 @@
 	},
 	"adapt": {
 		"live": "media",
+		"name": "Music",
 		"when": "music plays"
 	},
 	"ambient": true,

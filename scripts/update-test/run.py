@@ -52,7 +52,7 @@ print("Installed in", where, flush=True)
 data = pathlib.Path(os.environ["APPDATA"], "com.edgestation.dashboard")
 data.mkdir(parents=True, exist_ok=True)
 settings = data / "settings.json"
-settings.write_text(json.dumps({"ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}))
+settings.write_text(json.dumps({"ambientIntroduced": True, "communityIntroduced": True, "layoutsIntroduced": True}))
 
 subprocess.Popen([os.path.join(where, "edgestation.exe")])
 wait_for("first version", lambda: running_version() == old, 60)

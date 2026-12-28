@@ -23,7 +23,7 @@ export interface NativeView {
 const views = new Set<NativeView>();
 let placed: Promise<unknown> = Promise.resolve();
 
-/** The parts of a page that slide on their own, such as a contextual area under a swipe. */
+/** The parts of a page that slide on their own, such as a stack of widgets under a swipe. */
 const movingParts = new Set<Element>();
 
 /** The element that holds the widget of `target` on the page, outside of its shadow root. */

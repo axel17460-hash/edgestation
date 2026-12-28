@@ -201,7 +201,7 @@ def main():
     settings = {"pages": [{"id": "home", "name": "Home", "cols": 8, "rows": 2, "items": [item]}],
                 # The test taps the corner of the view, where the question about a new program would be.
                 "askOnEdge": False,
-                "ambientIntroduced": True, "communityIntroduced": True, "teachIntroduced": True}
+                "ambientIntroduced": True, "communityIntroduced": True, "layoutsIntroduced": True}
     with open(os.path.join(data, "settings.json"), "w") as file:
         json.dump(settings, file)
 

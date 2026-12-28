@@ -49,7 +49,7 @@
 		},
 		"idle": {
 			"type": "boolean",
-			"description": "true when the widget calls api.idle. Only these widgets can change a page while they have something to show."
+			"description": "true when the widget calls api.idle. Only these widgets can bring a page of the Edge while they have something to show."
 		},
 		"adapt": {
 			"type": "object",
@@ -62,7 +62,7 @@
 				},
 				"best": {
 					"$ref": "#/properties/size",
-					"description": "The size that the widget likes. Widgets share space by it. The default is size."
+					"description": "The size that the widget likes when the user adds it. The default is size."
 				},
 				"ratio": {
 					"type": "number",
@@ -71,7 +71,7 @@
 				},
 				"arrives": {
 					"type": "boolean",
-					"description": "true when the Edge can offer the widget while it has something to show. It runs out of view on each page, to tell that with api.idle."
+					"description": "true when the Edge can offer the widget while it has something to show. It runs out of view, to tell that with api.idle."
 				},
 				"replaces": {
 					"type": "array",
@@ -81,6 +81,10 @@
 				"live": {
 					"const": "media",
 					"description": "media when the widget has something to show only while music or a video plays."
+				},
+				"name": {
+					"type": "string",
+					"description": "A short name for what goes on while the widget has something to show, such as: Call. The default is the name of the widget."
 				},
 				"when": {
 					"type": "string",

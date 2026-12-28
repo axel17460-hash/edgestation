@@ -8,7 +8,6 @@
 		viewsPlaced
 	} from '#lib/widgets/webview/motion.ts';
 	import { tick } from 'svelte';
-	import { isLocked, toggleLock } from '#lib/layout/lock.svelte.ts';
 	import GridPage from './GridPage.svelte';
 	import PageDots from './PageDots.svelte';
 	import PageSwitcher from './PageSwitcher.svelte';
@@ -19,7 +18,8 @@
 		transition,
 		compact = false,
 		paused = false,
-		swapping = false,
+		bar = true,
+		covered = false,
 		onturn
 	}: {
 		pages: Page[];
@@ -29,8 +29,10 @@
 		compact?: boolean;
 		/** Pauses the widgets of every page, for example while Ambient is closed. */
 		paused?: boolean;
-		/** Lets pages change by what goes on (see `swaps.ts`). */
-		swapping?: boolean;
+		/** Shows the dots of the pages, and the name of a page that comes. The Edge has its own bar. */
+		bar?: boolean;
+		/** Something of the app covers the page, so native views hide. */
+		covered?: boolean;
 		/** Gets the index of the open page each time it changes. */
 		onturn?: (index: number) => void;
 	} = $props();
@@ -55,8 +57,6 @@
 	let index = $state(0);
 	const active = $derived(Math.min(index, pages.length - 1));
 	$effect(() => onturn?.(active));
-	/** A page that nothing changes needs no lock. */
-	const changes = (page: Page) => swapping && !!page.swaps?.length;
 	const vertical = $derived(direction === 'vertical');
 	const fade = $derived(transition === 'fade');
 
@@ -98,7 +98,7 @@
 	let finding = $state(false);
 	// Native views (`api.webview`) cannot slide with the pages, and they would cover the page
 	// bar and the Go to page box. Thus they hide in all these states (see `motion.ts`).
-	$effect(() => setMoving(dragging || snapping || scrubbing || holding || finding));
+	$effect(() => setMoving(dragging || snapping || scrubbing || holding || finding || covered));
 	$effect(() => {
 		void pages;
 		void direction;
@@ -282,11 +282,11 @@
 					? `opacity ${SNAP_MS}ms ${SNAP_EASING}, visibility ${SNAP_MS}ms`
 					: undefined}
 			>
-				<GridPage {page} {swapping} paused={paused || (i !== active && i !== incoming)} />
+				<GridPage {page} paused={paused || (i !== active && i !== incoming)} />
 			</div>
 		{/each}
 	</div>
-	{#if pages.length > 1 || changes(pages[active])}
+	{#if bar && pages.length > 1}
 		<PageDots
 			bind:open={scrubbing}
 			count={pages.length}
@@ -296,8 +296,6 @@
 			{vertical}
 			onselect={(i) => go(() => i)}
 			onstep={turn}
-			locked={changes(pages[active]) ? isLocked(pages[active].id) : undefined}
-			onlock={() => toggleLock(pages[active].id)}
 		/>
 	{/if}
 	<PageSwitcher bind:this={switcher} bind:open={finding} {pages} {active} onselect={goTo} />
