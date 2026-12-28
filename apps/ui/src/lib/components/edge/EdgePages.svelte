@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import { add, finer, moveIn } from '#lib/layout/arrange.ts';
+	import { add, fill, finer, resize } from '#lib/layout/arrange.ts';
 	import {
 		claim,
 		isLinked,
@@ -289,12 +289,13 @@
 			if (!manifests.get(widget)?.adapt?.arrives || items.some((i) => i.widget === widget))
 				continue;
 			const item = newWidget(pages, base, widget, manifests);
-			// It gets all the room that it likes, in the place of the largest widget.
 			const large = [...items].sort((a, b) => b.w * b.h - a.w * a.h)[0];
-			items =
-				(large ? moveIn(base, items, item, large.x, large.y) : [item]) ??
-				add(base, items, item) ??
-				items;
+			// It gets the width that it likes beside the largest widget.
+			const w = large ? Math.min(item.w, large.w - 2) : 0;
+			if (w >= 2) {
+				const { x, y, h } = large;
+				items = fill(resize(base, items, large.id, 'left', -w), item, { x, y, w, h });
+			} else items = large ? (add(base, items, item) ?? items) : [item];
 		}
 		const { cols, rows } = base;
 		const page = { id: newId(), name: '', cols, rows, items, ...links };
@@ -436,7 +437,6 @@
 				ondone={done}
 				oncancel={() => (draft = undefined)}
 				ondelete={pages.length > 1 ? erase : undefined}
-				onsay={say}
 			/>
 		{/if}
 	</div>
